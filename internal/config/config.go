@@ -7,8 +7,9 @@ import (
 type Config struct {
 	HttpSrv  httpServer
 	Postgres postgres
-	S3       s3
 	Valkey   valkey
+	Admin    admin
+	JWT      jwt
 }
 
 type httpServer struct {
@@ -20,17 +21,17 @@ type postgres struct {
 	MaxConns int32  `env:"POSTGRES_MAX_CONNS" env-default:"100"`
 }
 
-type s3 struct {
-	Region     string `env:"S3_REGION" env-default:"us-east-1"`
-	Endpoint   string `env:"S3_ENDPOINT"`
-	AccessKey  string `env:"S3_ACCESS_KEY"`
-	SecretKey  string `env:"S3_SECRET_KEY"`
-	BucketName string `env:"S3_BUCKET_NAME"`
-}
-
 type valkey struct {
 	Addr     string `env:"VALKEY_ADDR"`
 	Password string `env:"VALKEY_PASSWORD"`
+}
+
+type admin struct {
+	Email    string `env:"ADMIN_EMAIL" env-required:"true"`
+	Password string `env:"ADMIN_PASSWORD" env-required:"true"`
+}
+type jwt struct {
+	Secret string `env:"JWT_SECRET" env-default:"secret"`
 }
 
 func New() (*Config, error) {

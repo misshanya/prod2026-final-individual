@@ -6,10 +6,24 @@ package storage
 
 import (
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type ApprovalSetting struct {
+	UserID       uuid.UUID
+	MinApprovals int32
+}
+
+type ApproverAssignment struct {
+	ExperimenterID uuid.UUID
+	ApproverID     uuid.UUID
+}
+
 type User struct {
-	ID       uuid.UUID
-	Username string
-	Age      int32
+	ID        uuid.UUID
+	Email     string
+	Password  string
+	Role      string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
 }

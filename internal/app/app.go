@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"prod3-2026/internal/jwt"
+	"prod3-2026/internal/models"
 	"strings"
 	"time"
 
@@ -14,11 +16,7 @@ import (
 	v1 "prod3-2026/internal/transport/http/v1"
 	swaggerui "prod3-2026/pkg/swagger-ui"
 
-	"github.com/aws/aws-sdk-go-v2/aws"
-	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/aws/smithy-go"
-
 	"github.com/valkey-io/valkey-go"
 
 	"github.com/segmentio/kafka-go"
@@ -32,6 +30,10 @@ import (
 	"github.com/labstack/echo/v4/middleware"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	usersrepo "prod3-2026/internal/repository/users"
+	usersservice "prod3-2026/internal/service/users"
+	usershandler "prod3-2026/internal/transport/http/v1/users"
 )
 
 type App struct {
@@ -62,8 +64,19 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 
 	a.initEcho()
 
-	comp := compositor.New()
+	jwtManager := jwt.NewManager(a.cfg.JWT.Secret, time.Hour)
+
+	usersRepo := usersrepo.New(a.dbPool)
+	usersService := usersservice.New(usersRepo, jwtManager)
+	usersHandler := usershandler.New(usersService)
+
+	comp := compositor.New(usersHandler)
 	v1.RegisterHandlers(a.e, comp)
+
+	_, err := usersService.CreateUser(ctx, a.cfg.Admin.Email, a.cfg.Admin.Password, models.UserRoleAdmin)
+	if err != nil && !errors.Is(err, errorz.ErrUserAlreadyExists) {
+		return nil, fmt.Errorf("failed to create an admin: %w", err)
+	}
 
 	return a, nil
 }
@@ -177,37 +190,6 @@ func (a *App) initEcho() {
 	a.e.GET("/api/v1/swagger", func(c echo.Context) error {
 		return c.Redirect(http.StatusMovedPermanently, "/api/v1/swagger/")
 	})
-}
-
-// initS3 creates an S3 client and tries to create bucket in the storage
-func (a *App) initS3(ctx context.Context) error {
-	cfg := aws.Config{
-		Region:       a.cfg.S3.Region,
-		BaseEndpoint: aws.String(a.cfg.S3.Endpoint),
-		Credentials: aws.NewCredentialsCache(
-			credentials.NewStaticCredentialsProvider(
-				a.cfg.S3.AccessKey,
-				a.cfg.S3.SecretKey,
-				""),
-		),
-	}
-
-	a.s3Client = s3.NewFromConfig(cfg, func(o *s3.Options) {
-		o.UsePathStyle = true
-	})
-
-	_, err := a.s3Client.CreateBucket(ctx, &s3.CreateBucketInput{
-		Bucket: aws.String(a.cfg.S3.BucketName),
-	})
-	if err != nil {
-		var apiError smithy.APIError
-		if errors.As(err, &apiError) && apiError.ErrorCode() == "BucketAlreadyOwnedByYou" {
-			return nil
-		}
-		return fmt.Errorf("failed to create s3 bucket: %w", err)
-	}
-
-	return nil
 }
 
 // initValkey sets up a connection to cache

@@ -18,6 +18,10 @@ services:
       POSTGRES_URL: "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable"
       POSTGRES_MAX_CONNS: "${POSTGRES_MAX_CONNS}"
 
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: qwerty1234
+      JWT_SECRET: asdfasdfasdfasdf
+
 #      VALKEY_ADDR: "valkey:6379"
 #      VALKEY_PASSWORD: "${VALKEY_PASSWORD}"
     restart: unless-stopped

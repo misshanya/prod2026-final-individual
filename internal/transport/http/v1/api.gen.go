@@ -37,19 +37,6 @@ const (
 	RUNNING  ExperimentStatus = "RUNNING"
 )
 
-// Defines values for TargetingRuleOperator.
-const (
-	CONTAINS TargetingRuleOperator = "CONTAINS"
-	EQ       TargetingRuleOperator = "EQ"
-	GT       TargetingRuleOperator = "GT"
-	GTE      TargetingRuleOperator = "GTE"
-	IN       TargetingRuleOperator = "IN"
-	LT       TargetingRuleOperator = "LT"
-	LTE      TargetingRuleOperator = "LTE"
-	NEQ      TargetingRuleOperator = "NEQ"
-	NOTIN    TargetingRuleOperator = "NOT_IN"
-)
-
 // Defines values for UserRole.
 const (
 	ADMIN        UserRole = "ADMIN"
@@ -77,14 +64,20 @@ const (
 	SUBMITFORREVIEW PostAdminExperimentsIdStatusJSONBodyAction = "SUBMIT_FOR_REVIEW"
 )
 
+// AuthResponse defines model for AuthResponse.
+type AuthResponse struct {
+	Token *string `json:"token,omitempty"`
+	User  *User   `json:"user,omitempty"`
+}
+
 // CreateExperimentRequest defines model for CreateExperimentRequest.
 type CreateExperimentRequest struct {
-	FlagKey   string           `json:"flagKey"`
-	MetricKey *string          `json:"metricKey,omitempty"`
-	Name      string           `json:"name"`
-	Targeting *[]TargetingRule `json:"targeting,omitempty"`
-	Traffic   *int             `json:"traffic,omitempty"`
-	Variants  []Variant        `json:"variants"`
+	FlagKey   string    `json:"flagKey"`
+	MetricKey *string   `json:"metricKey,omitempty"`
+	Name      string    `json:"name"`
+	Targeting *string   `json:"targeting,omitempty"`
+	Traffic   *int      `json:"traffic,omitempty"`
+	Variants  []Variant `json:"variants"`
 }
 
 // CreateFlagRequest defines model for CreateFlagRequest.
@@ -153,8 +146,8 @@ type Experiment struct {
 	Name      *string           `json:"name,omitempty"`
 	Status    *ExperimentStatus `json:"status,omitempty"`
 
-	// Targeting List of rules. Logic: (Rule1 OR Rule2 OR ...)
-	Targeting *[]TargetingRule `json:"targeting,omitempty"`
+	// Targeting Rule
+	Targeting *string `json:"targeting,omitempty"`
 
 	// Traffic Percentage of total audience to expose (0-100)
 	Traffic  *int       `json:"traffic,omitempty"`
@@ -203,39 +196,12 @@ type FlagValue2 = bool
 // FlagValue3 defines model for .
 type FlagValue3 = map[string]interface{}
 
-// TargetingRule Simple rule: if (attribute OP value).
-type TargetingRule struct {
-	Attribute string                `json:"attribute"`
-	Operator  TargetingRuleOperator `json:"operator"`
-	Value     TargetingRule_Value   `json:"value"`
-}
-
-// TargetingRuleOperator defines model for TargetingRule.Operator.
-type TargetingRuleOperator string
-
-// TargetingRuleValue0 defines model for .
-type TargetingRuleValue0 = string
-
-// TargetingRuleValue1 defines model for .
-type TargetingRuleValue1 = float32
-
-// TargetingRuleValue2 defines model for .
-type TargetingRuleValue2 = bool
-
-// TargetingRuleValue3 defines model for .
-type TargetingRuleValue3 = []string
-
-// TargetingRule_Value defines model for TargetingRule.Value.
-type TargetingRule_Value struct {
-	union json.RawMessage
-}
-
 // UpdateExperimentRequest Partial update
 type UpdateExperimentRequest struct {
-	Name      *string          `json:"name,omitempty"`
-	Targeting *[]TargetingRule `json:"targeting,omitempty"`
-	Traffic   *int             `json:"traffic,omitempty"`
-	Variants  *[]Variant       `json:"variants,omitempty"`
+	Name      *string    `json:"name,omitempty"`
+	Targeting *string    `json:"targeting,omitempty"`
+	Traffic   *int       `json:"traffic,omitempty"`
+	Variants  *[]Variant `json:"variants,omitempty"`
 }
 
 // User defines model for User.
@@ -441,120 +407,6 @@ func (t *FlagValue) UnmarshalJSON(b []byte) error {
 	return err
 }
 
-// AsTargetingRuleValue0 returns the union data inside the TargetingRule_Value as a TargetingRuleValue0
-func (t TargetingRule_Value) AsTargetingRuleValue0() (TargetingRuleValue0, error) {
-	var body TargetingRuleValue0
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromTargetingRuleValue0 overwrites any union data inside the TargetingRule_Value as the provided TargetingRuleValue0
-func (t *TargetingRule_Value) FromTargetingRuleValue0(v TargetingRuleValue0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeTargetingRuleValue0 performs a merge with any union data inside the TargetingRule_Value, using the provided TargetingRuleValue0
-func (t *TargetingRule_Value) MergeTargetingRuleValue0(v TargetingRuleValue0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsTargetingRuleValue1 returns the union data inside the TargetingRule_Value as a TargetingRuleValue1
-func (t TargetingRule_Value) AsTargetingRuleValue1() (TargetingRuleValue1, error) {
-	var body TargetingRuleValue1
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromTargetingRuleValue1 overwrites any union data inside the TargetingRule_Value as the provided TargetingRuleValue1
-func (t *TargetingRule_Value) FromTargetingRuleValue1(v TargetingRuleValue1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeTargetingRuleValue1 performs a merge with any union data inside the TargetingRule_Value, using the provided TargetingRuleValue1
-func (t *TargetingRule_Value) MergeTargetingRuleValue1(v TargetingRuleValue1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsTargetingRuleValue2 returns the union data inside the TargetingRule_Value as a TargetingRuleValue2
-func (t TargetingRule_Value) AsTargetingRuleValue2() (TargetingRuleValue2, error) {
-	var body TargetingRuleValue2
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromTargetingRuleValue2 overwrites any union data inside the TargetingRule_Value as the provided TargetingRuleValue2
-func (t *TargetingRule_Value) FromTargetingRuleValue2(v TargetingRuleValue2) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeTargetingRuleValue2 performs a merge with any union data inside the TargetingRule_Value, using the provided TargetingRuleValue2
-func (t *TargetingRule_Value) MergeTargetingRuleValue2(v TargetingRuleValue2) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsTargetingRuleValue3 returns the union data inside the TargetingRule_Value as a TargetingRuleValue3
-func (t TargetingRule_Value) AsTargetingRuleValue3() (TargetingRuleValue3, error) {
-	var body TargetingRuleValue3
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromTargetingRuleValue3 overwrites any union data inside the TargetingRule_Value as the provided TargetingRuleValue3
-func (t *TargetingRule_Value) FromTargetingRuleValue3(v TargetingRuleValue3) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeTargetingRuleValue3 performs a merge with any union data inside the TargetingRule_Value, using the provided TargetingRuleValue3
-func (t *TargetingRule_Value) MergeTargetingRuleValue3(v TargetingRuleValue3) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t TargetingRule_Value) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *TargetingRule_Value) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// Список экспериментов (фильтры по статусу/флагу)
@@ -572,13 +424,13 @@ type ServerInterface interface {
 	// Смена статуса (Review, Approve, Start, Stop)
 	// (POST /admin/experiments/{id}/status)
 	PostAdminExperimentsIdStatus(ctx echo.Context, id int) error
-	// Список флагов
+	// Список флагов (ADMIN only)
 	// (GET /admin/flags)
 	GetAdminFlags(ctx echo.Context) error
 	// Создать флаг
 	// (POST /admin/flags)
 	PostAdminFlags(ctx echo.Context) error
-	// Получить флаг
+	// Получить флаг (ADMIN only)
 	// (GET /admin/flags/{key})
 	GetAdminFlagsKey(ctx echo.Context, key string) error
 	// Обновить дефолтное значение
@@ -587,10 +439,10 @@ type ServerInterface interface {
 	// Получить отчет по эксперименту
 	// (GET /admin/reports/{experimentId})
 	GetAdminReportsExperimentId(ctx echo.Context, experimentId int, params GetAdminReportsExperimentIdParams) error
-	// Список пользователей
+	// Список пользователей (ADMIN only)
 	// (GET /admin/users)
 	GetAdminUsers(ctx echo.Context) error
-	// Создать пользователя
+	// Создать пользователя (ADMIN only)
 	// (POST /admin/users)
 	PostAdminUsers(ctx echo.Context) error
 	// Получить JWT токен
@@ -908,55 +760,57 @@ func RegisterHandlersWithBaseURL(router EchoRouter, si ServerInterface, baseURL 
 // Base64 encoded, gzipped, json marshaled Swagger object
 var swaggerSpec = []string{
 
-	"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",
-	"///w+5WYbjEAAA==",
+	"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",
 }
 
 // GetSwagger returns the content of the embedded swagger specification file

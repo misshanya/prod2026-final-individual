@@ -2,12 +2,19 @@ package compositor
 
 import (
 	"net/http"
+	"prod3-2026/internal/transport/http/middleware"
 	v1 "prod3-2026/internal/transport/http/v1"
+	"prod3-2026/internal/transport/http/v1/users"
 
 	"github.com/labstack/echo/v4"
 )
 
 type Compositor struct {
+	users *users.Handler
+}
+
+func New(users *users.Handler) *Compositor {
+	return &Compositor{users: users}
 }
 
 func (c Compositor) GetAdminExperiments(ctx echo.Context, params v1.GetAdminExperimentsParams) error {
@@ -66,13 +73,14 @@ func (c Compositor) GetAdminUsers(ctx echo.Context) error {
 }
 
 func (c Compositor) PostAdminUsers(ctx echo.Context) error {
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
+	if err := middleware.EnsureAdmin(ctx); err != nil {
+		return err
+	}
+	return c.users.CreateUser(ctx)
 }
 
 func (c Compositor) PostAuthLogin(ctx echo.Context) error {
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
+	return c.users.Login(ctx)
 }
 
 func (c Compositor) GetHealth(ctx echo.Context) error {
@@ -87,9 +95,4 @@ func (c Compositor) PostV1Decide(ctx echo.Context) error {
 func (c Compositor) PostV1Events(ctx echo.Context) error {
 	//TODO implement me
 	return ctx.NoContent(http.StatusNotImplemented)
-}
-
-// New creates a new Compositor instance
-func New() *Compositor {
-	return &Compositor{}
 }
