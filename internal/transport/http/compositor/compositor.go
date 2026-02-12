@@ -84,13 +84,11 @@ func (c *Compositor) PutUsersId(ctx echo.Context, id types.UUID) error {
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
 		return err
 	}
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
+	return c.users.UpdateUser(ctx, id)
 }
 
 func (c *Compositor) PutUsersMe(ctx echo.Context) error {
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
+	return c.users.UpdateMe(ctx)
 }
 
 // Experiments

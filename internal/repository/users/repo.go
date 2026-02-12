@@ -103,6 +103,9 @@ func (r *repo) UpdateUser(ctx context.Context, id uuid.UUID, email, password *st
 
 	u, err := r.q.UpdateUser(ctx, arg)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, errorz.ErrUserNotFound
+		}
 		return nil, err
 	}
 	return toModelUser(u)
