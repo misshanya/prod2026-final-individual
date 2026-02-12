@@ -1,0 +1,543 @@
+openapi: 3.0.3
+info:
+  title: LOTTY A/B Platform API
+  description: a/b
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Local Dev
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+      ValueType:
+        type: string
+        enum: [BOOLEAN, STRING, NUMBER, JSON]
+
+      FlagValue:
+        oneOf:
+          - type: string
+          - type: number
+          - type: boolean
+          - type: object
+
+      ExperimentStatus:
+        type: string
+        enum: [DRAFT, REVIEW, APPROVED, RUNNING, PAUSED, FINISHED, ARCHIVED, REJECTED]
+
+      UserRole:
+        type: string
+        enum: [ADMIN, EXPERIMENTER, APPROVER, VIEWER]
+
+      User:
+        type: object
+        properties:
+          id: {type: string, format: uuid}
+          email: {type: string, format: email}
+          role: {$ref: '#/components/schemas/UserRole'}
+          approvalSettings:
+            type: object
+            properties:
+              requiredApprovals: {type: integer}
+              approverUserIds: {type: array, items: {type: string}}
+
+      CreateUserRequest:
+        type: object
+        required: [email, role, password]
+        properties:
+          email: {type: string, format: email}
+          password: {type: string}
+          role: {$ref: '#/components/schemas/UserRole'}
+
+      FeatureFlag:
+        type: object
+        required: [key, valueType, defaultValue]
+        properties:
+          key: {type: string}
+          description: {type: string}
+          valueType: {$ref: '#/components/schemas/ValueType'}
+          defaultValue: {$ref: '#/components/schemas/FlagValue'}
+          tags: {type: array, items: {type: string}}
+
+      CreateFlagRequest:
+        type: object
+        required: [key, valueType, defaultValue]
+        properties:
+          key: {type: string}
+          description: {type: string}
+          valueType: {$ref: '#/components/schemas/ValueType'}
+          defaultValue: {$ref: '#/components/schemas/FlagValue'}
+
+      Variant:
+        type: object
+        required: [name, value, weight]
+        properties:
+          id: {type: string, format: uuid}
+          name: {type: string, example: "Treatment A"}
+          value: {$ref: '#/components/schemas/FlagValue'}
+          weight:
+            type: integer
+            description: "Percentage 0-100. Sum of all variants must be 100 * traffic."
+            example: 50
+          isControl: {type: boolean}
+
+      TargetingRule:
+        type: object
+        description: "Simple rule: if (attribute OP value)."
+        required: [attribute, operator, value]
+        properties:
+          attribute: {type: string, example: "country"}
+          operator:
+            type: string
+            enum: [EQ, NEQ, IN, NOT_IN, GT, LT, GTE, LTE, CONTAINS]
+          value:
+            oneOf:
+              - type: string
+              - type: number
+              - type: boolean
+              - type: array
+                items: {type: string}
+
+      Experiment:
+        type: object
+        properties:
+          id: {type: integer}
+          name: {type: string}
+          flagKey: {type: string}
+          status: {$ref: '#/components/schemas/ExperimentStatus'}
+          traffic:
+            type: integer
+            description: "Percentage of total audience to expose (0-100)"
+            default: 100
+          variants:
+            type: array
+            items: {$ref: '#/components/schemas/Variant'}
+          targeting:
+            type: array
+            items: {$ref: '#/components/schemas/TargetingRule'}
+            description: "List of rules. Logic: (Rule1 OR Rule2 OR ...)"
+          metricKey: {type: string, description: "Primary metric for decision"}
+          guardrails:
+            type: array
+            items: {type: string}
+            description: "List of metric keys to watch for degradation"
+
+      CreateExperimentRequest:
+        type: object
+        required: [name, flagKey, variants]
+        properties:
+          name: {type: string}
+          flagKey: {type: string}
+          traffic: {type: integer}
+          variants: {type: array, items: {$ref: '#/components/schemas/Variant'}}
+          targeting: {type: array, items: {$ref: '#/components/schemas/TargetingRule'}}
+          metricKey: {type: string}
+
+      UpdateExperimentRequest:
+        type: object
+        description: "Partial update"
+        properties:
+          name: {type: string}
+          traffic: {type: integer}
+          variants: {type: array, items: {$ref: '#/components/schemas/Variant'}}
+          targeting: {type: array, items: {$ref: '#/components/schemas/TargetingRule'}}
+
+      DecideRequest:
+        type: object
+        required: [subjectKey, flags]
+        properties:
+          subjectKey: {type: string, example: "u-12345"}
+          subjectAttributes:
+            type: object
+            additionalProperties: true
+            example: { "country": "RU", "appVersion": "1.0.0" }
+          flags: {type: array, items: {type: string}}
+
+      DecideResponse:
+        type: object
+        required: [decisions]
+        properties:
+          decisions:
+            type: object
+            additionalProperties:
+              $ref: '#/components/schemas/Decision'
+
+      Decision:
+        type: object
+        properties:
+          value: {$ref: '#/components/schemas/FlagValue'}
+          decisionId:
+            type: string
+            description: "Token for attribution. MUST be sent with events."
+          experimentKey: {type: string}
+          variant: {type: string}
+
+      EventBatch:
+        type: object
+        required: [events]
+        properties:
+          events:
+            type: array
+            items:
+              $ref: '#/components/schemas/Event'
+
+      Event:
+        type: object
+        required: [eventName, decisionId, timestamp]
+        properties:
+          eventName: {type: string, example: "button_clicked"}
+          decisionId: {type: string, description: "From /decide response"}
+          timestamp: {type: string, format: date-time}
+          value: {type: number, description: "Optional value (e.g. purchase amount)"}
+          properties: {type: object}
+
+      ExperimentReport:
+        type: object
+        properties:
+          experimentId: {type: integer}
+          generatedAt: {type: string, format: date-time}
+          variants:
+            type: array
+            items:
+              type: object
+              properties:
+                variantName: {type: string}
+                impressions: {type: integer}
+                conversions: {type: integer}
+                conversionRate: {type: number}
+                revenue: {type: number}
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: Auth
+    description: Authentication (MVP)
+  - name: Users
+    description: RBAC and Approver Groups management
+  - name: Flags
+    description: Feature Flags CRUD
+  - name: Experiments
+    description: Experiment Lifecycle (Create, Review, Start, Stop)
+  - name: Runtime
+    description: High-performance client endpoints (Decide, Events)
+  - name: Analytics
+    description: Reports and Metrics
+
+paths:
+  /health:
+    get:
+      responses:
+        '200':
+          description: healthy
+
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Получить JWT токен
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: {type: string, format: email}
+                password: {type: string}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: {type: string}
+                  user:
+                    $ref: '#/components/schemas/User'
+
+  /admin/users:
+    get:
+      tags:
+        - Users
+      summary: Список пользователей
+      responses:
+        '200':
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+    post:
+      tags:
+        - Users
+      summary: Создать пользователя
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  /admin/flags:
+    get:
+      tags:
+        - Flags
+      summary: Список флагов
+      responses:
+        '200':
+          description: List of flags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FeatureFlag'
+    post:
+      tags:
+        - Flags
+      summary: Создать флаг
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFlagRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeatureFlag'
+
+  /admin/flags/{key}:
+    get:
+      tags:
+        - Flags
+      summary: Получить флаг
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          description: Flag details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeatureFlag'
+    patch:
+      tags:
+        - Flags
+      summary: Обновить дефолтное значение
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                defaultValue:
+                  $ref: '#/components/schemas/FlagValue'
+      responses:
+        '200':
+          description: Updated
+
+  /admin/experiments:
+    get:
+      tags:
+        - Experiments
+      summary: Список экспериментов (фильтры по статусу/флагу)
+      parameters:
+        - name: flagKey
+          in: query
+          schema: {type: string}
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ExperimentStatus'
+      responses:
+        '200':
+          description: List
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Experiment'
+    post:
+      tags:
+        - Experiments
+      summary: Создать черновик эксперимента
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateExperimentRequest'
+      responses:
+        '201':
+          description: Created (Draft)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Experiment'
+
+  /admin/experiments/{id}:
+    get:
+      tags:
+        - Experiments
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer}
+      responses:
+        '200':
+          description: Detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Experiment'
+    patch:
+      tags:
+        - Experiments
+      summary: Обновить эксперимент (только в статусе DRAFT)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateExperimentRequest'
+      responses:
+        '200':
+          description: Updated
+
+  /admin/experiments/{id}/status:
+    post:
+      tags:
+        - Experiments
+      summary: Смена статуса (Review, Approve, Start, Stop)
+      description: |
+        Управляет стейт-машиной эксперимента.
+        Actions: SUBMIT_FOR_REVIEW, APPROVE, REJECT, START, PAUSE, STOP, ARCHIVE.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [SUBMIT_FOR_REVIEW, APPROVE, REJECT, START, PAUSE, STOP, ARCHIVE]
+                comment:
+                  type: string
+                  description: Обязательно при REJECT или STOP
+      responses:
+        '200':
+          description: Status changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Experiment'
+        '403':
+          description: Not allowed (e.g. not an approver)
+
+  /v1/decide:
+    post:
+      tags:
+        - Runtime
+      summary: Получить решение (Flag Evaluation)
+      description: Main SDK entrypoint. Must be fast.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecideRequest'
+      responses:
+        '200':
+          description: Decisions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecideResponse'
+
+  /v1/events:
+    post:
+      tags:
+        - Runtime
+      summary: Отправить метрики/события
+      description: Asynchronous event ingestion.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventBatch'
+      responses:
+        '202':
+          description: Accepted for processing
+        '400':
+          description: Invalid events
+
+  /admin/reports/{experimentId}:
+    get:
+      tags:
+        - Analytics
+      summary: Получить отчет по эксперименту
+      parameters:
+        - name: experimentId
+          in: path
+          required: true
+          schema: {type: integer}
+        - name: from
+          in: query
+          schema: {type: string, format: date-time}
+        - name: to
+          in: query
+          schema: {type: string, format: date-time}
+      responses:
+        '200':
+          description: Report data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExperimentReport'

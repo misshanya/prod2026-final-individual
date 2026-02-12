@@ -1,0 +1,44 @@
+version: '3'
+
+vars:
+  COMPOSE_FILE: compose-dev.yml
+  DB_CONTAINER: backend-dev_postgres
+  DB_USER: service
+  DB_NAME: superstrongpassword
+
+tasks:
+  up:
+    cmds:
+      - podman-compose -f {{.COMPOSE_FILE}} up -d
+
+  down:
+    cmds:
+      - podman-compose -f {{.COMPOSE_FILE}} down
+
+  logs:
+    cmds:
+      - podman-compose -f {{.COMPOSE_FILE}} logs -f service
+
+  gen:
+    cmds:
+      - oapi-codegen -config oapi-codegen.yml api/openapi.yaml
+      - sqlc generate -f internal/db/sqlc/sqlc.yaml
+
+  seed:
+    cmds:
+      - cat scripts/seed.sql | podman exec -i {{.DB_CONTAINER}} psql -U {{.DB_USER}} -d {{.DB_NAME}}
+
+  reset:
+    cmds:
+      - task: down
+      - task: up
+      - sleep 5
+      - task: seed
+
+  dev:
+    cmds:
+      - air
+
+  test:
+    cmds:
+      - go test -v -race ./...

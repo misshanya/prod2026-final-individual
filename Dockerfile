@@ -1,17 +1,27 @@
-FROM freepascal/fpc:3.2.2-focal-full AS build
-WORKDIR /app
-COPY src/server.pas .
-RUN fpc -O2 -Xs server.pas
-
-FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends libcap2-bin ca-certificates \
-  && rm -rf /var/lib/apt/lists/*
+FROM golang:1.25-alpine AS builder
 
 WORKDIR /app
-COPY --from=build /app/server /app/server
 
-RUN setcap 'cap_net_bind_service=+ep' /app/server
+COPY go.mod go.sum ./
 
-USER 65534:65534
-EXPOSE 80
-CMD ["/app/server"]
+ENV GOMODCACHE=/go/pkg/mod
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go mod download
+
+COPY . .
+
+ENV GOCACHE=/root/.cache/go-build
+ENV CGO_ENABLED=0
+RUN --mount=type=cache,target="/root/.cache/go-build" \
+    --mount=type=cache,target="/go/pkg/mod" \
+    go build -ldflags="-s -w" -o service ./cmd/
+
+FROM scratch AS runner
+
+WORKDIR /app
+
+COPY --from=builder /app/service ./service
+
+USER 1000:1000
+
+CMD ["./service"]
