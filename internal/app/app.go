@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"prod3-2026/internal/jwt"
 	"prod3-2026/internal/models"
+	"prod3-2026/internal/service/readiness"
 	"strings"
 	"time"
 
@@ -70,7 +71,9 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 	usersService := usersservice.New(usersRepo, jwtManager)
 	usersHandler := usershandler.New(usersService)
 
-	comp := compositor.New(usersHandler)
+	readinessService := readiness.New(a.dbPool)
+
+	comp := compositor.New(usersHandler, readinessService)
 	v1.RegisterHandlers(a.e, comp)
 
 	_, err := usersService.CreateUser(ctx, a.cfg.Admin.Email, a.cfg.Admin.Password, models.UserRoleAdmin)

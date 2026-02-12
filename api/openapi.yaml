@@ -72,17 +72,14 @@ components:
         required: [key, valueType, defaultValue]
         properties:
           key: {type: string}
-          description: {type: string}
           valueType: {$ref: '#/components/schemas/ValueType'}
           defaultValue: {$ref: '#/components/schemas/FlagValue'}
-          tags: {type: array, items: {type: string}}
 
       CreateFlagRequest:
         type: object
         required: [key, valueType, defaultValue]
         properties:
           key: {type: string}
-          description: {type: string}
           valueType: {$ref: '#/components/schemas/ValueType'}
           defaultValue: {$ref: '#/components/schemas/FlagValue'}
 
@@ -95,8 +92,10 @@ components:
           value: {$ref: '#/components/schemas/FlagValue'}
           weight:
             type: integer
-            description: "Percentage 0-100. Sum of all variants must be 100 * traffic."
+            description: "Вес варианта в процентах. Сумма весов всех вариантов должна быть 100 * traffic"
             example: 50
+            minimum: 0
+            maximum: 100
           isControl: {type: boolean}
 
       Experiment:
@@ -108,19 +107,16 @@ components:
           status: {$ref: '#/components/schemas/ExperimentStatus'}
           traffic:
             type: integer
-            description: "Percentage of total audience to expose (0-100)"
+            description: "Доля аудитории эксперимента в процентах"
             default: 100
+            minimum: 0
+            maximum: 100
           variants:
             type: array
             items: {$ref: '#/components/schemas/Variant'}
-          targeting:
-            type: string
-            description: "Rule"
-          metricKey: {type: string, description: "Primary metric for decision"}
-          guardrails:
-            type: array
-            items: {type: string}
-            description: "List of metric keys to watch for degradation"
+          version:
+            type: integer
+            description: "Версия эксперимента"
 
       CreateExperimentRequest:
         type: object
@@ -130,8 +126,6 @@ components:
           flagKey: {type: string}
           traffic: {type: integer}
           variants: {type: array, items: {$ref: '#/components/schemas/Variant'}}
-          targeting: {type: string}
-          metricKey: {type: string}
 
       UpdateExperimentRequest:
         type: object
@@ -140,7 +134,6 @@ components:
           name: {type: string}
           traffic: {type: integer}
           variants: {type: array, items: {$ref: '#/components/schemas/Variant'}}
-          targeting: {type: string}
 
       DecideRequest:
         type: object
@@ -164,11 +157,12 @@ components:
 
       Decision:
         type: object
+        required: [decisionId, value]
         properties:
           value: {$ref: '#/components/schemas/FlagValue'}
           decisionId:
             type: string
-            description: "Token for attribution. MUST be sent with events."
+            description: "ID решения для ивентов"
           experimentKey: {type: string}
           variant: {type: string}
 
@@ -251,6 +245,8 @@ security:
   - BearerAuth: []
 
 tags:
+  - name: Tech
+    description: Технические проверки на живность
   - name: Auth
     description: Authentication (MVP)
   - name: Users
@@ -267,9 +263,25 @@ tags:
 paths:
   /health:
     get:
+      description: проверяет живность приложения
+      tags:
+        - Tech
       responses:
         '200':
           description: healthy
+        '503':
+          description: не жив
+
+  /ready:
+    get:
+      description: проверяет живность критичных зависимостей
+      tags:
+        - Tech
+      responses:
+        '200':
+          description: ready
+        '503':
+          description: не жив
 
   /auth/login:
     post:
@@ -301,7 +313,7 @@ paths:
     get:
       tags:
         - Users
-      summary: Список пользователей (ADMIN only)
+      summary: Список пользователей (ADMIN/VIEWER only)
       responses:
         '200':
           description: List of users
@@ -341,7 +353,7 @@ paths:
     get:
       tags:
         - Flags
-      summary: Список флагов (ADMIN only)
+      summary: Список флагов (ADMIN/viewer only)
       responses:
         '200':
           description: List of flags
