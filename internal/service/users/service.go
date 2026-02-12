@@ -74,19 +74,25 @@ func (s *service) GetUserByEmail(ctx context.Context, email string) (*models.Use
 	return s.repo.GetUserByEmail(ctx, email)
 }
 
-func (s *service) ListUsers(ctx context.Context, page, pageSize int32) ([]*models.User, error) {
-	if page < 1 {
-		page = 1
-	}
-	if pageSize < 1 {
-		pageSize = 10
-	}
-	offset := (page - 1) * pageSize
+func (s *service) ListUsers(ctx context.Context, pageSize, offset int32) ([]*models.User, error) {
 	return s.repo.ListUsers(ctx, pageSize, offset)
 }
 
-func (s *service) UpdateUser(ctx context.Context, id uuid.UUID, email, password *string, role *models.UserRole) (*models.User, error) {
-	return s.repo.UpdateUser(ctx, id, email, password, role)
+func (s *service) UpdateUser(ctx context.Context, id uuid.UUID, email, password *string, role *models.UserRole, requesterRole models.UserRole) (*models.User, error) {
+	if requesterRole != models.UserRoleAdmin && role != nil {
+		return nil, errorz.ErrForbidden
+	}
+
+	var newPasswordHash *string
+	if password != nil {
+		h, err := crypto.GenerateHash(*password)
+		if err != nil {
+			return nil, err
+		}
+		newPasswordHash = &h
+	}
+
+	return s.repo.UpdateUser(ctx, id, email, newPasswordHash, role)
 }
 
 func (s *service) DeleteUser(ctx context.Context, id uuid.UUID) error {

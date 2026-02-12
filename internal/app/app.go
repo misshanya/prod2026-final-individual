@@ -35,6 +35,8 @@ import (
 	usersrepo "prod3-2026/internal/repository/users"
 	usersservice "prod3-2026/internal/service/users"
 	usershandler "prod3-2026/internal/transport/http/v1/users"
+
+	mymiddleware "prod3-2026/internal/transport/http/middleware"
 )
 
 type App struct {
@@ -74,6 +76,36 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 	readinessService := readiness.New(a.dbPool)
 
 	comp := compositor.New(usersHandler, readinessService)
+
+	authMw := mymiddleware.NewAuthMiddleware(a.cfg.JWT.Secret)
+
+	a.e.Use(authMw.HandleWithConfig(mymiddleware.AuthConfig{
+		Skipper: func(c echo.Context) bool {
+			path := c.Path()
+
+			if strings.HasSuffix(path, "/health") {
+				return true
+			}
+			if strings.HasSuffix(path, "/ready") {
+				return true
+			}
+			if strings.HasSuffix(path, "/decide") {
+				return true
+			}
+			if strings.Contains(path, "/auth/") {
+				return true
+			}
+			if strings.Contains(path, "/swagger") {
+				return true
+			}
+			if strings.Contains(path, "/openapi.json") {
+				return true
+			}
+
+			return false
+		},
+	}))
+
 	v1.RegisterHandlers(a.e, comp)
 
 	_, err := usersService.CreateUser(ctx, a.cfg.Admin.Email, a.cfg.Admin.Password, models.UserRoleAdmin)
@@ -182,7 +214,7 @@ func (a *App) initEcho() {
 		spec, err := v1.GetSwagger()
 		if err != nil {
 			// TODO: log
-			return echo.NewHTTPError(http.StatusInternalServerError, errorz.InternalServerError.Error())
+			return echo.NewHTTPError(http.StatusInternalServerError, errorz.ErrInternalServerError.Error())
 		}
 		spec.Servers = nil
 		return c.JSON(http.StatusOK, spec)

@@ -3,11 +3,14 @@ package compositor
 import (
 	"context"
 	"net/http"
+	"prod3-2026/internal/models"
 	"prod3-2026/internal/transport/http/middleware"
 	v1 "prod3-2026/internal/transport/http/v1"
 	"prod3-2026/internal/transport/http/v1/users"
 
+	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
+	"github.com/oapi-codegen/runtime/types"
 )
 
 type readinessService interface {
@@ -19,6 +22,16 @@ type Compositor struct {
 	readinessService readinessService
 }
 
+func New(users *users.Handler, readinessService readinessService) *Compositor {
+	return &Compositor{users: users, readinessService: readinessService}
+}
+
+// Health
+
+func (c *Compositor) GetHealth(ctx echo.Context) error {
+	return ctx.String(http.StatusOK, "PROOOOOD")
+}
+
 func (c *Compositor) GetReady(ctx echo.Context) error {
 	if !c.readinessService.IsReady(ctx.Request().Context()) {
 		return ctx.NoContent(http.StatusServiceUnavailable)
@@ -26,86 +39,153 @@ func (c *Compositor) GetReady(ctx echo.Context) error {
 	return ctx.NoContent(http.StatusOK)
 }
 
-func New(users *users.Handler, readinessService readinessService) *Compositor {
-	return &Compositor{users: users, readinessService: readinessService}
-}
-
-func (c *Compositor) GetAdminExperiments(ctx echo.Context, params v1.GetAdminExperimentsParams) error {
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
-}
-
-func (c *Compositor) PostAdminExperiments(ctx echo.Context) error {
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
-}
-
-func (c *Compositor) GetAdminExperimentsId(ctx echo.Context, id int) error {
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
-}
-
-func (c *Compositor) PatchAdminExperimentsId(ctx echo.Context, id int) error {
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
-}
-
-func (c *Compositor) PostAdminExperimentsIdStatus(ctx echo.Context, id int) error {
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
-}
-
-func (c *Compositor) GetAdminFlags(ctx echo.Context) error {
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
-}
-
-func (c *Compositor) PostAdminFlags(ctx echo.Context) error {
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
-}
-
-func (c *Compositor) GetAdminFlagsKey(ctx echo.Context, key string) error {
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
-}
-
-func (c *Compositor) PatchAdminFlagsKey(ctx echo.Context, key string) error {
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
-}
-
-func (c *Compositor) GetAdminReportsExperimentId(ctx echo.Context, experimentId int, params v1.GetAdminReportsExperimentIdParams) error {
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
-}
-
-func (c *Compositor) GetAdminUsers(ctx echo.Context) error {
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
-}
-
-func (c *Compositor) PostAdminUsers(ctx echo.Context) error {
-	if err := middleware.EnsureAdmin(ctx); err != nil {
-		return err
-	}
-	return c.users.CreateUser(ctx)
-}
+// Auth
 
 func (c *Compositor) PostAuthLogin(ctx echo.Context) error {
 	return c.users.Login(ctx)
 }
 
-func (c *Compositor) GetHealth(ctx echo.Context) error {
-	return ctx.String(http.StatusOK, "PROOOOOD")
+// Users
+
+func (c *Compositor) GetUsers(ctx echo.Context, params v1.GetUsersParams) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
+	return c.users.ListUsers(ctx, params)
 }
 
-func (c *Compositor) PostV1Decide(ctx echo.Context) error {
+func (c *Compositor) PostUsers(ctx echo.Context) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
+	return c.users.CreateUser(ctx)
+}
+
+func (c *Compositor) PutUsers(ctx echo.Context) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
 	//TODO implement me
 	return ctx.NoContent(http.StatusNotImplemented)
 }
 
-func (c *Compositor) PostV1Events(ctx echo.Context) error {
+func (c *Compositor) GetUsersId(ctx echo.Context, id types.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleViewer); err != nil {
+		return err
+	}
+	return c.users.GetUser(ctx, id)
+}
+
+func (c *Compositor) GetUsersMe(ctx echo.Context) error {
+	return c.users.GetMe(ctx)
+}
+
+func (c *Compositor) PutUsersId(ctx echo.Context, id types.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
+	//TODO implement me
+	return ctx.NoContent(http.StatusNotImplemented)
+}
+
+func (c *Compositor) PutUsersMe(ctx echo.Context) error {
+	//TODO implement me
+	return ctx.NoContent(http.StatusNotImplemented)
+}
+
+// Experiments
+
+func (c *Compositor) GetExperiments(ctx echo.Context, params v1.GetExperimentsParams) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleApprover, models.UserRoleExperimenter, models.UserRoleViewer); err != nil {
+		return err
+	}
+	//TODO implement me
+	return ctx.NoContent(http.StatusNotImplemented)
+}
+
+func (c *Compositor) GetExperimentsId(ctx echo.Context, id uuid.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleApprover, models.UserRoleExperimenter, models.UserRoleViewer); err != nil {
+		return err
+	}
+	//TODO implement me
+	return ctx.NoContent(http.StatusNotImplemented)
+}
+
+func (c *Compositor) PostExperiments(ctx echo.Context) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
+	//TODO implement me
+	return ctx.NoContent(http.StatusNotImplemented)
+}
+
+func (c *Compositor) GetAdminExperimentsId(ctx echo.Context, id uuid.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleApprover, models.UserRoleExperimenter, models.UserRoleViewer); err != nil {
+		return err
+	}
+	//TODO implement me
+	return ctx.NoContent(http.StatusNotImplemented)
+}
+
+func (c *Compositor) PatchExperimentsId(ctx echo.Context, id uuid.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter, models.UserRoleViewer); err != nil {
+		return err
+	}
+	//TODO implement me
+	return ctx.NoContent(http.StatusNotImplemented)
+}
+
+func (c *Compositor) PostExperimentsIdStatus(ctx echo.Context, id uuid.UUID) error {
+	//TODO implement me
+	return ctx.NoContent(http.StatusNotImplemented)
+}
+
+// Flags
+
+func (c *Compositor) GetFlags(ctx echo.Context) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleApprover, models.UserRoleExperimenter, models.UserRoleViewer); err != nil {
+		return err
+	}
+	//TODO implement me
+	return ctx.NoContent(http.StatusNotImplemented)
+}
+
+func (c *Compositor) PostFlags(ctx echo.Context) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
+	//TODO implement me
+	return ctx.NoContent(http.StatusNotImplemented)
+}
+
+func (c *Compositor) GetFlagsKey(ctx echo.Context, key string) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleApprover, models.UserRoleExperimenter, models.UserRoleViewer); err != nil {
+		return err
+	}
+	//TODO implement me
+	return ctx.NoContent(http.StatusNotImplemented)
+}
+
+func (c *Compositor) PatchFlagsKey(ctx echo.Context, key string) error {
+	//TODO implement me
+	return ctx.NoContent(http.StatusNotImplemented)
+}
+
+// Reports
+
+func (c *Compositor) GetReportsExperimentId(ctx echo.Context, experimentId int, params v1.GetReportsExperimentIdParams) error {
+	//TODO implement me
+	return ctx.NoContent(http.StatusNotImplemented)
+}
+
+// Decide & Events
+
+func (c *Compositor) PostDecide(ctx echo.Context) error {
+	//TODO implement me
+	return ctx.NoContent(http.StatusNotImplemented)
+}
+
+func (c *Compositor) PostEvents(ctx echo.Context) error {
 	//TODO implement me
 	return ctx.NoContent(http.StatusNotImplemented)
 }

@@ -53,15 +53,15 @@ const (
 	STRING  ValueType = "STRING"
 )
 
-// Defines values for PostAdminExperimentsIdStatusJSONBodyAction.
+// Defines values for PostExperimentsIdStatusJSONBodyAction.
 const (
-	APPROVE         PostAdminExperimentsIdStatusJSONBodyAction = "APPROVE"
-	ARCHIVE         PostAdminExperimentsIdStatusJSONBodyAction = "ARCHIVE"
-	PAUSE           PostAdminExperimentsIdStatusJSONBodyAction = "PAUSE"
-	REJECT          PostAdminExperimentsIdStatusJSONBodyAction = "REJECT"
-	START           PostAdminExperimentsIdStatusJSONBodyAction = "START"
-	STOP            PostAdminExperimentsIdStatusJSONBodyAction = "STOP"
-	SUBMITFORREVIEW PostAdminExperimentsIdStatusJSONBodyAction = "SUBMIT_FOR_REVIEW"
+	APPROVE         PostExperimentsIdStatusJSONBodyAction = "APPROVE"
+	ARCHIVE         PostExperimentsIdStatusJSONBodyAction = "ARCHIVE"
+	PAUSE           PostExperimentsIdStatusJSONBodyAction = "PAUSE"
+	REJECT          PostExperimentsIdStatusJSONBodyAction = "REJECT"
+	START           PostExperimentsIdStatusJSONBodyAction = "START"
+	STOP            PostExperimentsIdStatusJSONBodyAction = "STOP"
+	SUBMITFORREVIEW PostExperimentsIdStatusJSONBodyAction = "SUBMIT_FOR_REVIEW"
 )
 
 // AuthResponse defines model for AuthResponse.
@@ -72,31 +72,31 @@ type AuthResponse struct {
 
 // CreateExperimentRequest defines model for CreateExperimentRequest.
 type CreateExperimentRequest struct {
-	FlagKey  string    `json:"flagKey"`
-	Name     string    `json:"name"`
-	Traffic  *int      `json:"traffic,omitempty"`
-	Variants []Variant `json:"variants"`
+	FlagKey  string    `json:"flagKey" validate:"required"`
+	Name     string    `json:"name" validate:"required"`
+	Traffic  *int      `json:"traffic,omitempty" validate:"gte=0,lte=100"`
+	Variants []Variant `json:"variants" validate:"required,dive"`
 }
 
 // CreateFlagRequest defines model for CreateFlagRequest.
 type CreateFlagRequest struct {
 	DefaultValue FlagValue `json:"defaultValue"`
-	Key          string    `json:"key"`
+	Key          string    `json:"key" validate:"required"`
 	ValueType    ValueType `json:"valueType"`
 }
 
 // CreateUserRequest defines model for CreateUserRequest.
 type CreateUserRequest struct {
-	Email    openapi_types.Email `json:"email"`
-	Password string              `json:"password"`
+	Email    openapi_types.Email `json:"email" validate:"required,email"`
+	Password string              `json:"password" validate:"required,min=8"`
 	Role     UserRole            `json:"role"`
 }
 
 // DecideRequest defines model for DecideRequest.
 type DecideRequest struct {
-	Flags             []string                `json:"flags"`
+	Flags             []string                `json:"flags" validate:"required,dive,required"`
 	SubjectAttributes *map[string]interface{} `json:"subjectAttributes,omitempty"`
-	SubjectKey        string                  `json:"subjectKey"`
+	SubjectKey        string                  `json:"subjectKey" validate:"required"`
 }
 
 // DecideResponse defines model for DecideResponse.
@@ -107,7 +107,7 @@ type DecideResponse struct {
 // Decision defines model for Decision.
 type Decision struct {
 	// DecisionId ID решения для ивентов
-	DecisionId    string    `json:"decisionId"`
+	DecisionId    string    `json:"decisionId" validate:"required"`
 	ExperimentKey *string   `json:"experimentKey,omitempty"`
 	Value         FlagValue `json:"value"`
 	Variant       *string   `json:"variant,omitempty"`
@@ -123,10 +123,10 @@ type Error struct {
 // Event defines model for Event.
 type Event struct {
 	// DecisionId From /decide response
-	DecisionId string                  `json:"decisionId"`
-	EventName  string                  `json:"eventName"`
+	DecisionId string                  `json:"decisionId" validate:"required"`
+	EventName  string                  `json:"eventName" validate:"required"`
 	Properties *map[string]interface{} `json:"properties,omitempty"`
-	Timestamp  time.Time               `json:"timestamp"`
+	Timestamp  time.Time               `json:"timestamp" validate:"required"`
 
 	// Value Optional value (e.g. purchase amount)
 	Value *float32 `json:"value,omitempty"`
@@ -134,22 +134,22 @@ type Event struct {
 
 // EventBatch defines model for EventBatch.
 type EventBatch struct {
-	Events []Event `json:"events"`
+	Events []Event `json:"events" validate:"required,dive"`
 }
 
 // Experiment defines model for Experiment.
 type Experiment struct {
-	FlagKey *string           `json:"flagKey,omitempty"`
+	FlagKey *string           `json:"flagKey,omitempty" validate:"required"`
 	Id      *int              `json:"id,omitempty"`
-	Name    *string           `json:"name,omitempty"`
+	Name    *string           `json:"name,omitempty" validate:"required"`
 	Status  *ExperimentStatus `json:"status,omitempty"`
 
 	// Traffic Доля аудитории эксперимента в процентах
-	Traffic  *int       `json:"traffic,omitempty"`
-	Variants *[]Variant `json:"variants,omitempty"`
+	Traffic  *int       `json:"traffic,omitempty" validate:"gte=0,lte=100"`
+	Variants *[]Variant `json:"variants,omitempty" validate:"required,dive"`
 
 	// Version Версия эксперимента
-	Version *int `json:"version,omitempty"`
+	Version *int `json:"version,omitempty" validate:"gte=1"`
 }
 
 // ExperimentReport defines model for ExperimentReport.
@@ -171,7 +171,7 @@ type ExperimentStatus string
 // FeatureFlag defines model for FeatureFlag.
 type FeatureFlag struct {
 	DefaultValue FlagValue `json:"defaultValue"`
-	Key          string    `json:"key"`
+	Key          string    `json:"key" validate:"required"`
 	ValueType    ValueType `json:"valueType"`
 }
 
@@ -195,18 +195,25 @@ type FlagValue3 = map[string]interface{}
 // UpdateExperimentRequest Partial update
 type UpdateExperimentRequest struct {
 	Name     *string    `json:"name,omitempty"`
-	Traffic  *int       `json:"traffic,omitempty"`
-	Variants *[]Variant `json:"variants,omitempty"`
+	Traffic  *int       `json:"traffic,omitempty" validate:"gte=0,lte=100"`
+	Variants *[]Variant `json:"variants,omitempty" validate:"dive"`
+}
+
+// UpdateUserRequest defines model for UpdateUserRequest.
+type UpdateUserRequest struct {
+	Email    openapi_types.Email `json:"email" validate:"email"`
+	Password string              `json:"password" validate:"min=8"`
+	Role     *UserRole           `json:"role,omitempty"`
 }
 
 // User defines model for User.
 type User struct {
 	ApprovalSettings *struct {
 		ApproverUserIds   *[]string `json:"approverUserIds,omitempty"`
-		RequiredApprovals *int      `json:"requiredApprovals,omitempty"`
+		RequiredApprovals *int      `json:"requiredApprovals,omitempty" validate:"gte=0"`
 	} `json:"approvalSettings,omitempty"`
-	Email *openapi_types.Email `json:"email,omitempty"`
-	Id    *openapi_types.UUID  `json:"id,omitempty"`
+	Email *openapi_types.Email `json:"email,omitempty" validate:"required,email,max=254"`
+	Id    *openapi_types.UUID  `json:"id,omitempty" validate:"required,uuid"`
 	Role  *UserRole            `json:"role,omitempty"`
 }
 
@@ -218,13 +225,13 @@ type ValueType string
 
 // Variant defines model for Variant.
 type Variant struct {
-	Id        *openapi_types.UUID `json:"id,omitempty"`
+	Id        *openapi_types.UUID `json:"id,omitempty" validate:"uuid"`
 	IsControl *bool               `json:"isControl,omitempty"`
-	Name      string              `json:"name"`
+	Name      string              `json:"name" validate:"required"`
 	Value     FlagValue           `json:"value"`
 
 	// Weight Вес варианта в процентах. Сумма весов всех вариантов должна быть 100 * traffic
-	Weight int `json:"weight"`
+	Weight int `json:"weight" validate:"required,gte=0,lte=100"`
 }
 
 // BadRequest defines model for BadRequest.
@@ -242,66 +249,78 @@ type NotFound = Error
 // Unauthorized defines model for Unauthorized.
 type Unauthorized = Error
 
-// GetAdminExperimentsParams defines parameters for GetAdminExperiments.
-type GetAdminExperimentsParams struct {
+// PostAuthLoginJSONBody defines parameters for PostAuthLogin.
+type PostAuthLoginJSONBody struct {
+	Email    openapi_types.Email `json:"email" validate:"email"`
+	Password string              `json:"password" validate:"min=8"`
+}
+
+// GetExperimentsParams defines parameters for GetExperiments.
+type GetExperimentsParams struct {
 	FlagKey *string           `form:"flagKey,omitempty" json:"flagKey,omitempty"`
 	Status  *ExperimentStatus `form:"status,omitempty" json:"status,omitempty"`
 }
 
-// PostAdminExperimentsIdStatusJSONBody defines parameters for PostAdminExperimentsIdStatus.
-type PostAdminExperimentsIdStatusJSONBody struct {
-	Action PostAdminExperimentsIdStatusJSONBodyAction `json:"action"`
+// PostExperimentsIdStatusJSONBody defines parameters for PostExperimentsIdStatus.
+type PostExperimentsIdStatusJSONBody struct {
+	Action PostExperimentsIdStatusJSONBodyAction `json:"action"`
 
 	// Comment Обязательно при REJECT или STOP
 	Comment *string `json:"comment,omitempty"`
 }
 
-// PostAdminExperimentsIdStatusJSONBodyAction defines parameters for PostAdminExperimentsIdStatus.
-type PostAdminExperimentsIdStatusJSONBodyAction string
+// PostExperimentsIdStatusJSONBodyAction defines parameters for PostExperimentsIdStatus.
+type PostExperimentsIdStatusJSONBodyAction string
 
-// PatchAdminFlagsKeyJSONBody defines parameters for PatchAdminFlagsKey.
-type PatchAdminFlagsKeyJSONBody struct {
+// PatchFlagsKeyJSONBody defines parameters for PatchFlagsKey.
+type PatchFlagsKeyJSONBody struct {
 	DefaultValue *FlagValue `json:"defaultValue,omitempty"`
 }
 
-// GetAdminReportsExperimentIdParams defines parameters for GetAdminReportsExperimentId.
-type GetAdminReportsExperimentIdParams struct {
+// GetReportsExperimentIdParams defines parameters for GetReportsExperimentId.
+type GetReportsExperimentIdParams struct {
 	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
 	To   *time.Time `form:"to,omitempty" json:"to,omitempty"`
 }
 
-// PostAuthLoginJSONBody defines parameters for PostAuthLogin.
-type PostAuthLoginJSONBody struct {
-	Email    openapi_types.Email `json:"email"`
-	Password string              `json:"password"`
+// GetUsersParams defines parameters for GetUsers.
+type GetUsersParams struct {
+	Page *int `form:"page,omitempty" json:"page,omitempty"`
+	Size *int `form:"size,omitempty" json:"size,omitempty"`
 }
-
-// PostAdminExperimentsJSONRequestBody defines body for PostAdminExperiments for application/json ContentType.
-type PostAdminExperimentsJSONRequestBody = CreateExperimentRequest
-
-// PatchAdminExperimentsIdJSONRequestBody defines body for PatchAdminExperimentsId for application/json ContentType.
-type PatchAdminExperimentsIdJSONRequestBody = UpdateExperimentRequest
-
-// PostAdminExperimentsIdStatusJSONRequestBody defines body for PostAdminExperimentsIdStatus for application/json ContentType.
-type PostAdminExperimentsIdStatusJSONRequestBody PostAdminExperimentsIdStatusJSONBody
-
-// PostAdminFlagsJSONRequestBody defines body for PostAdminFlags for application/json ContentType.
-type PostAdminFlagsJSONRequestBody = CreateFlagRequest
-
-// PatchAdminFlagsKeyJSONRequestBody defines body for PatchAdminFlagsKey for application/json ContentType.
-type PatchAdminFlagsKeyJSONRequestBody PatchAdminFlagsKeyJSONBody
-
-// PostAdminUsersJSONRequestBody defines body for PostAdminUsers for application/json ContentType.
-type PostAdminUsersJSONRequestBody = CreateUserRequest
 
 // PostAuthLoginJSONRequestBody defines body for PostAuthLogin for application/json ContentType.
 type PostAuthLoginJSONRequestBody PostAuthLoginJSONBody
 
-// PostV1DecideJSONRequestBody defines body for PostV1Decide for application/json ContentType.
-type PostV1DecideJSONRequestBody = DecideRequest
+// PostDecideJSONRequestBody defines body for PostDecide for application/json ContentType.
+type PostDecideJSONRequestBody = DecideRequest
 
-// PostV1EventsJSONRequestBody defines body for PostV1Events for application/json ContentType.
-type PostV1EventsJSONRequestBody = EventBatch
+// PostEventsJSONRequestBody defines body for PostEvents for application/json ContentType.
+type PostEventsJSONRequestBody = EventBatch
+
+// PostExperimentsJSONRequestBody defines body for PostExperiments for application/json ContentType.
+type PostExperimentsJSONRequestBody = CreateExperimentRequest
+
+// PatchExperimentsIdJSONRequestBody defines body for PatchExperimentsId for application/json ContentType.
+type PatchExperimentsIdJSONRequestBody = UpdateExperimentRequest
+
+// PostExperimentsIdStatusJSONRequestBody defines body for PostExperimentsIdStatus for application/json ContentType.
+type PostExperimentsIdStatusJSONRequestBody PostExperimentsIdStatusJSONBody
+
+// PostFlagsJSONRequestBody defines body for PostFlags for application/json ContentType.
+type PostFlagsJSONRequestBody = CreateFlagRequest
+
+// PatchFlagsKeyJSONRequestBody defines body for PatchFlagsKey for application/json ContentType.
+type PatchFlagsKeyJSONRequestBody PatchFlagsKeyJSONBody
+
+// PostUsersJSONRequestBody defines body for PostUsers for application/json ContentType.
+type PostUsersJSONRequestBody = CreateUserRequest
+
+// PutUsersMeJSONRequestBody defines body for PutUsersMe for application/json ContentType.
+type PutUsersMeJSONRequestBody = UpdateUserRequest
+
+// PutUsersIdJSONRequestBody defines body for PutUsersId for application/json ContentType.
+type PutUsersIdJSONRequestBody = UpdateUserRequest
 
 // AsFlagValue0 returns the union data inside the FlagValue as a FlagValue0
 func (t FlagValue) AsFlagValue0() (FlagValue0, error) {
@@ -419,57 +438,69 @@ func (t *FlagValue) UnmarshalJSON(b []byte) error {
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
-	// Список экспериментов (фильтры по статусу/флагу)
-	// (GET /admin/experiments)
-	GetAdminExperiments(ctx echo.Context, params GetAdminExperimentsParams) error
-	// Создать черновик эксперимента
-	// (POST /admin/experiments)
-	PostAdminExperiments(ctx echo.Context) error
-
-	// (GET /admin/experiments/{id})
-	GetAdminExperimentsId(ctx echo.Context, id int) error
-	// Обновить эксперимент (только в статусе DRAFT)
-	// (PATCH /admin/experiments/{id})
-	PatchAdminExperimentsId(ctx echo.Context, id int) error
-	// Смена статуса (Review, Approve, Start, Stop)
-	// (POST /admin/experiments/{id}/status)
-	PostAdminExperimentsIdStatus(ctx echo.Context, id int) error
-	// Список флагов (ADMIN/viewer only)
-	// (GET /admin/flags)
-	GetAdminFlags(ctx echo.Context) error
-	// Создать флаг
-	// (POST /admin/flags)
-	PostAdminFlags(ctx echo.Context) error
-	// Получить флаг (ADMIN only)
-	// (GET /admin/flags/{key})
-	GetAdminFlagsKey(ctx echo.Context, key string) error
-	// Обновить дефолтное значение
-	// (PATCH /admin/flags/{key})
-	PatchAdminFlagsKey(ctx echo.Context, key string) error
-	// Получить отчет по эксперименту
-	// (GET /admin/reports/{experimentId})
-	GetAdminReportsExperimentId(ctx echo.Context, experimentId int, params GetAdminReportsExperimentIdParams) error
-	// Список пользователей (ADMIN/VIEWER only)
-	// (GET /admin/users)
-	GetAdminUsers(ctx echo.Context) error
-	// Создать пользователя (ADMIN only)
-	// (POST /admin/users)
-	PostAdminUsers(ctx echo.Context) error
 	// Получить JWT токен
 	// (POST /auth/login)
 	PostAuthLogin(ctx echo.Context) error
+	// Получить решение (Flag Evaluation)
+	// (POST /decide)
+	PostDecide(ctx echo.Context) error
+	// Отправить метрики/события
+	// (POST /events)
+	PostEvents(ctx echo.Context) error
+	// Список экспериментов (фильтры по статусу/флагу)
+	// (GET /experiments)
+	GetExperiments(ctx echo.Context, params GetExperimentsParams) error
+	// Создать черновик эксперимента
+	// (POST /experiments)
+	PostExperiments(ctx echo.Context) error
+
+	// (GET /experiments/{id})
+	GetExperimentsId(ctx echo.Context, id openapi_types.UUID) error
+	// Обновить эксперимент (только в статусе DRAFT)
+	// (PATCH /experiments/{id})
+	PatchExperimentsId(ctx echo.Context, id openapi_types.UUID) error
+	// Смена статуса (Review, Approve, Start, Stop)
+	// (POST /experiments/{id}/status)
+	PostExperimentsIdStatus(ctx echo.Context, id openapi_types.UUID) error
+	// Список флагов (ADMIN/viewer only)
+	// (GET /flags)
+	GetFlags(ctx echo.Context) error
+	// Создать флаг
+	// (POST /flags)
+	PostFlags(ctx echo.Context) error
+	// Получить флаг (ADMIN only)
+	// (GET /flags/{key})
+	GetFlagsKey(ctx echo.Context, key string) error
+	// Обновить дефолтное значение
+	// (PATCH /flags/{key})
+	PatchFlagsKey(ctx echo.Context, key string) error
 
 	// (GET /health)
 	GetHealth(ctx echo.Context) error
 
 	// (GET /ready)
 	GetReady(ctx echo.Context) error
-	// Получить решение (Flag Evaluation)
-	// (POST /v1/decide)
-	PostV1Decide(ctx echo.Context) error
-	// Отправить метрики/события
-	// (POST /v1/events)
-	PostV1Events(ctx echo.Context) error
+	// Получить отчет по эксперименту
+	// (GET /reports/{experimentId})
+	GetReportsExperimentId(ctx echo.Context, experimentId int, params GetReportsExperimentIdParams) error
+	// Список пользователей (ADMIN/VIEWER only)
+	// (GET /users)
+	GetUsers(ctx echo.Context, params GetUsersParams) error
+	// Создать пользователя (ADMIN only)
+	// (POST /users)
+	PostUsers(ctx echo.Context) error
+	// Получить себя
+	// (GET /users/me)
+	GetUsersMe(ctx echo.Context) error
+	// Обновить себя
+	// (PUT /users/me)
+	PutUsersMe(ctx echo.Context) error
+	// Получить пользователя по ID (ADMIN/VIEWER)
+	// (GET /users/{id})
+	GetUsersId(ctx echo.Context, id openapi_types.UUID) error
+	// Обновить пользователя по ID (ADMIN only)
+	// (PUT /users/{id})
+	PutUsersId(ctx echo.Context, id openapi_types.UUID) error
 }
 
 // ServerInterfaceWrapper converts echo contexts to parameters.
@@ -477,14 +508,43 @@ type ServerInterfaceWrapper struct {
 	Handler ServerInterface
 }
 
-// GetAdminExperiments converts echo context to params.
-func (w *ServerInterfaceWrapper) GetAdminExperiments(ctx echo.Context) error {
+// PostAuthLogin converts echo context to params.
+func (w *ServerInterfaceWrapper) PostAuthLogin(ctx echo.Context) error {
+	var err error
+
+	ctx.Set(BearerAuthScopes, []string{})
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.PostAuthLogin(ctx)
+	return err
+}
+
+// PostDecide converts echo context to params.
+func (w *ServerInterfaceWrapper) PostDecide(ctx echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.PostDecide(ctx)
+	return err
+}
+
+// PostEvents converts echo context to params.
+func (w *ServerInterfaceWrapper) PostEvents(ctx echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.PostEvents(ctx)
+	return err
+}
+
+// GetExperiments converts echo context to params.
+func (w *ServerInterfaceWrapper) GetExperiments(ctx echo.Context) error {
 	var err error
 
 	ctx.Set(BearerAuthScopes, []string{})
 
 	// Parameter object where we will unmarshal all parameters from the context
-	var params GetAdminExperimentsParams
+	var params GetExperimentsParams
 	// ------------- Optional query parameter "flagKey" -------------
 
 	err = runtime.BindQueryParameter("form", true, false, "flagKey", ctx.QueryParams(), &params.FlagKey)
@@ -500,26 +560,26 @@ func (w *ServerInterfaceWrapper) GetAdminExperiments(ctx echo.Context) error {
 	}
 
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.GetAdminExperiments(ctx, params)
+	err = w.Handler.GetExperiments(ctx, params)
 	return err
 }
 
-// PostAdminExperiments converts echo context to params.
-func (w *ServerInterfaceWrapper) PostAdminExperiments(ctx echo.Context) error {
+// PostExperiments converts echo context to params.
+func (w *ServerInterfaceWrapper) PostExperiments(ctx echo.Context) error {
 	var err error
 
 	ctx.Set(BearerAuthScopes, []string{})
 
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.PostAdminExperiments(ctx)
+	err = w.Handler.PostExperiments(ctx)
 	return err
 }
 
-// GetAdminExperimentsId converts echo context to params.
-func (w *ServerInterfaceWrapper) GetAdminExperimentsId(ctx echo.Context) error {
+// GetExperimentsId converts echo context to params.
+func (w *ServerInterfaceWrapper) GetExperimentsId(ctx echo.Context) error {
 	var err error
 	// ------------- Path parameter "id" -------------
-	var id int
+	var id openapi_types.UUID
 
 	err = runtime.BindStyledParameterWithOptions("simple", "id", ctx.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
 	if err != nil {
@@ -529,15 +589,15 @@ func (w *ServerInterfaceWrapper) GetAdminExperimentsId(ctx echo.Context) error {
 	ctx.Set(BearerAuthScopes, []string{})
 
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.GetAdminExperimentsId(ctx, id)
+	err = w.Handler.GetExperimentsId(ctx, id)
 	return err
 }
 
-// PatchAdminExperimentsId converts echo context to params.
-func (w *ServerInterfaceWrapper) PatchAdminExperimentsId(ctx echo.Context) error {
+// PatchExperimentsId converts echo context to params.
+func (w *ServerInterfaceWrapper) PatchExperimentsId(ctx echo.Context) error {
 	var err error
 	// ------------- Path parameter "id" -------------
-	var id int
+	var id openapi_types.UUID
 
 	err = runtime.BindStyledParameterWithOptions("simple", "id", ctx.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
 	if err != nil {
@@ -547,15 +607,15 @@ func (w *ServerInterfaceWrapper) PatchAdminExperimentsId(ctx echo.Context) error
 	ctx.Set(BearerAuthScopes, []string{})
 
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.PatchAdminExperimentsId(ctx, id)
+	err = w.Handler.PatchExperimentsId(ctx, id)
 	return err
 }
 
-// PostAdminExperimentsIdStatus converts echo context to params.
-func (w *ServerInterfaceWrapper) PostAdminExperimentsIdStatus(ctx echo.Context) error {
+// PostExperimentsIdStatus converts echo context to params.
+func (w *ServerInterfaceWrapper) PostExperimentsIdStatus(ctx echo.Context) error {
 	var err error
 	// ------------- Path parameter "id" -------------
-	var id int
+	var id openapi_types.UUID
 
 	err = runtime.BindStyledParameterWithOptions("simple", "id", ctx.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
 	if err != nil {
@@ -565,34 +625,34 @@ func (w *ServerInterfaceWrapper) PostAdminExperimentsIdStatus(ctx echo.Context) 
 	ctx.Set(BearerAuthScopes, []string{})
 
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.PostAdminExperimentsIdStatus(ctx, id)
+	err = w.Handler.PostExperimentsIdStatus(ctx, id)
 	return err
 }
 
-// GetAdminFlags converts echo context to params.
-func (w *ServerInterfaceWrapper) GetAdminFlags(ctx echo.Context) error {
+// GetFlags converts echo context to params.
+func (w *ServerInterfaceWrapper) GetFlags(ctx echo.Context) error {
 	var err error
 
 	ctx.Set(BearerAuthScopes, []string{})
 
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.GetAdminFlags(ctx)
+	err = w.Handler.GetFlags(ctx)
 	return err
 }
 
-// PostAdminFlags converts echo context to params.
-func (w *ServerInterfaceWrapper) PostAdminFlags(ctx echo.Context) error {
+// PostFlags converts echo context to params.
+func (w *ServerInterfaceWrapper) PostFlags(ctx echo.Context) error {
 	var err error
 
 	ctx.Set(BearerAuthScopes, []string{})
 
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.PostAdminFlags(ctx)
+	err = w.Handler.PostFlags(ctx)
 	return err
 }
 
-// GetAdminFlagsKey converts echo context to params.
-func (w *ServerInterfaceWrapper) GetAdminFlagsKey(ctx echo.Context) error {
+// GetFlagsKey converts echo context to params.
+func (w *ServerInterfaceWrapper) GetFlagsKey(ctx echo.Context) error {
 	var err error
 	// ------------- Path parameter "key" -------------
 	var key string
@@ -605,12 +665,12 @@ func (w *ServerInterfaceWrapper) GetAdminFlagsKey(ctx echo.Context) error {
 	ctx.Set(BearerAuthScopes, []string{})
 
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.GetAdminFlagsKey(ctx, key)
+	err = w.Handler.GetFlagsKey(ctx, key)
 	return err
 }
 
-// PatchAdminFlagsKey converts echo context to params.
-func (w *ServerInterfaceWrapper) PatchAdminFlagsKey(ctx echo.Context) error {
+// PatchFlagsKey converts echo context to params.
+func (w *ServerInterfaceWrapper) PatchFlagsKey(ctx echo.Context) error {
 	var err error
 	// ------------- Path parameter "key" -------------
 	var key string
@@ -623,74 +683,7 @@ func (w *ServerInterfaceWrapper) PatchAdminFlagsKey(ctx echo.Context) error {
 	ctx.Set(BearerAuthScopes, []string{})
 
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.PatchAdminFlagsKey(ctx, key)
-	return err
-}
-
-// GetAdminReportsExperimentId converts echo context to params.
-func (w *ServerInterfaceWrapper) GetAdminReportsExperimentId(ctx echo.Context) error {
-	var err error
-	// ------------- Path parameter "experimentId" -------------
-	var experimentId int
-
-	err = runtime.BindStyledParameterWithOptions("simple", "experimentId", ctx.Param("experimentId"), &experimentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter experimentId: %s", err))
-	}
-
-	ctx.Set(BearerAuthScopes, []string{})
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params GetAdminReportsExperimentIdParams
-	// ------------- Optional query parameter "from" -------------
-
-	err = runtime.BindQueryParameter("form", true, false, "from", ctx.QueryParams(), &params.From)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter from: %s", err))
-	}
-
-	// ------------- Optional query parameter "to" -------------
-
-	err = runtime.BindQueryParameter("form", true, false, "to", ctx.QueryParams(), &params.To)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter to: %s", err))
-	}
-
-	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.GetAdminReportsExperimentId(ctx, experimentId, params)
-	return err
-}
-
-// GetAdminUsers converts echo context to params.
-func (w *ServerInterfaceWrapper) GetAdminUsers(ctx echo.Context) error {
-	var err error
-
-	ctx.Set(BearerAuthScopes, []string{})
-
-	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.GetAdminUsers(ctx)
-	return err
-}
-
-// PostAdminUsers converts echo context to params.
-func (w *ServerInterfaceWrapper) PostAdminUsers(ctx echo.Context) error {
-	var err error
-
-	ctx.Set(BearerAuthScopes, []string{})
-
-	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.PostAdminUsers(ctx)
-	return err
-}
-
-// PostAuthLogin converts echo context to params.
-func (w *ServerInterfaceWrapper) PostAuthLogin(ctx echo.Context) error {
-	var err error
-
-	ctx.Set(BearerAuthScopes, []string{})
-
-	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.PostAuthLogin(ctx)
+	err = w.Handler.PatchFlagsKey(ctx, key)
 	return err
 }
 
@@ -716,21 +709,133 @@ func (w *ServerInterfaceWrapper) GetReady(ctx echo.Context) error {
 	return err
 }
 
-// PostV1Decide converts echo context to params.
-func (w *ServerInterfaceWrapper) PostV1Decide(ctx echo.Context) error {
+// GetReportsExperimentId converts echo context to params.
+func (w *ServerInterfaceWrapper) GetReportsExperimentId(ctx echo.Context) error {
 	var err error
+	// ------------- Path parameter "experimentId" -------------
+	var experimentId int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "experimentId", ctx.Param("experimentId"), &experimentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter experimentId: %s", err))
+	}
+
+	ctx.Set(BearerAuthScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetReportsExperimentIdParams
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "from", ctx.QueryParams(), &params.From)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter from: %s", err))
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "to", ctx.QueryParams(), &params.To)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter to: %s", err))
+	}
 
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.PostV1Decide(ctx)
+	err = w.Handler.GetReportsExperimentId(ctx, experimentId, params)
 	return err
 }
 
-// PostV1Events converts echo context to params.
-func (w *ServerInterfaceWrapper) PostV1Events(ctx echo.Context) error {
+// GetUsers converts echo context to params.
+func (w *ServerInterfaceWrapper) GetUsers(ctx echo.Context) error {
 	var err error
 
+	ctx.Set(BearerAuthScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetUsersParams
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "page", ctx.QueryParams(), &params.Page)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter page: %s", err))
+	}
+
+	// ------------- Optional query parameter "size" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "size", ctx.QueryParams(), &params.Size)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter size: %s", err))
+	}
+
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.PostV1Events(ctx)
+	err = w.Handler.GetUsers(ctx, params)
+	return err
+}
+
+// PostUsers converts echo context to params.
+func (w *ServerInterfaceWrapper) PostUsers(ctx echo.Context) error {
+	var err error
+
+	ctx.Set(BearerAuthScopes, []string{})
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.PostUsers(ctx)
+	return err
+}
+
+// GetUsersMe converts echo context to params.
+func (w *ServerInterfaceWrapper) GetUsersMe(ctx echo.Context) error {
+	var err error
+
+	ctx.Set(BearerAuthScopes, []string{})
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.GetUsersMe(ctx)
+	return err
+}
+
+// PutUsersMe converts echo context to params.
+func (w *ServerInterfaceWrapper) PutUsersMe(ctx echo.Context) error {
+	var err error
+
+	ctx.Set(BearerAuthScopes, []string{})
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.PutUsersMe(ctx)
+	return err
+}
+
+// GetUsersId converts echo context to params.
+func (w *ServerInterfaceWrapper) GetUsersId(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", ctx.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter id: %s", err))
+	}
+
+	ctx.Set(BearerAuthScopes, []string{})
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.GetUsersId(ctx, id)
+	return err
+}
+
+// PutUsersId converts echo context to params.
+func (w *ServerInterfaceWrapper) PutUsersId(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", ctx.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter id: %s", err))
+	}
+
+	ctx.Set(BearerAuthScopes, []string{})
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.PutUsersId(ctx, id)
 	return err
 }
 
@@ -762,85 +867,95 @@ func RegisterHandlersWithBaseURL(router EchoRouter, si ServerInterface, baseURL 
 		Handler: si,
 	}
 
-	router.GET(baseURL+"/admin/experiments", wrapper.GetAdminExperiments)
-	router.POST(baseURL+"/admin/experiments", wrapper.PostAdminExperiments)
-	router.GET(baseURL+"/admin/experiments/:id", wrapper.GetAdminExperimentsId)
-	router.PATCH(baseURL+"/admin/experiments/:id", wrapper.PatchAdminExperimentsId)
-	router.POST(baseURL+"/admin/experiments/:id/status", wrapper.PostAdminExperimentsIdStatus)
-	router.GET(baseURL+"/admin/flags", wrapper.GetAdminFlags)
-	router.POST(baseURL+"/admin/flags", wrapper.PostAdminFlags)
-	router.GET(baseURL+"/admin/flags/:key", wrapper.GetAdminFlagsKey)
-	router.PATCH(baseURL+"/admin/flags/:key", wrapper.PatchAdminFlagsKey)
-	router.GET(baseURL+"/admin/reports/:experimentId", wrapper.GetAdminReportsExperimentId)
-	router.GET(baseURL+"/admin/users", wrapper.GetAdminUsers)
-	router.POST(baseURL+"/admin/users", wrapper.PostAdminUsers)
 	router.POST(baseURL+"/auth/login", wrapper.PostAuthLogin)
+	router.POST(baseURL+"/decide", wrapper.PostDecide)
+	router.POST(baseURL+"/events", wrapper.PostEvents)
+	router.GET(baseURL+"/experiments", wrapper.GetExperiments)
+	router.POST(baseURL+"/experiments", wrapper.PostExperiments)
+	router.GET(baseURL+"/experiments/:id", wrapper.GetExperimentsId)
+	router.PATCH(baseURL+"/experiments/:id", wrapper.PatchExperimentsId)
+	router.POST(baseURL+"/experiments/:id/status", wrapper.PostExperimentsIdStatus)
+	router.GET(baseURL+"/flags", wrapper.GetFlags)
+	router.POST(baseURL+"/flags", wrapper.PostFlags)
+	router.GET(baseURL+"/flags/:key", wrapper.GetFlagsKey)
+	router.PATCH(baseURL+"/flags/:key", wrapper.PatchFlagsKey)
 	router.GET(baseURL+"/health", wrapper.GetHealth)
 	router.GET(baseURL+"/ready", wrapper.GetReady)
-	router.POST(baseURL+"/v1/decide", wrapper.PostV1Decide)
-	router.POST(baseURL+"/v1/events", wrapper.PostV1Events)
+	router.GET(baseURL+"/reports/:experimentId", wrapper.GetReportsExperimentId)
+	router.GET(baseURL+"/users", wrapper.GetUsers)
+	router.POST(baseURL+"/users", wrapper.PostUsers)
+	router.GET(baseURL+"/users/me", wrapper.GetUsersMe)
+	router.PUT(baseURL+"/users/me", wrapper.PutUsersMe)
+	router.GET(baseURL+"/users/:id", wrapper.GetUsersId)
+	router.PUT(baseURL+"/users/:id", wrapper.PutUsersId)
 
 }
 
 // Base64 encoded, gzipped, json marshaled Swagger object
 var swaggerSpec = []string{
 
-	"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",
+	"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",
 }
 
 // GetSwagger returns the content of the embedded swagger specification file

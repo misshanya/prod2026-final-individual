@@ -3,5 +3,6 @@ package errorz
 import "errors"
 
 var (
-	InternalServerError = errors.New("internal server error")
+	ErrForbidden           = errors.New("forbidden")
+	ErrInternalServerError = errors.New("internal server error")
 )
