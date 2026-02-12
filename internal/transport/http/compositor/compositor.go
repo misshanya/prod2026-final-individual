@@ -87,6 +87,13 @@ func (c *Compositor) PutUsersId(ctx echo.Context, id types.UUID) error {
 	return c.users.UpdateUser(ctx, id)
 }
 
+func (c *Compositor) DeleteUsersId(ctx echo.Context, id types.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
+	return c.users.DeleteUser(ctx, id)
+}
+
 func (c *Compositor) PutUsersMe(ctx echo.Context) error {
 	return c.users.UpdateMe(ctx)
 }
