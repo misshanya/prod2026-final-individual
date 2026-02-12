@@ -207,6 +207,46 @@ components:
                 conversionRate: {type: number}
                 revenue: {type: number}
 
+      Error:
+        type: object
+        required: [slug, code]
+        properties:
+          slug: {type: string}
+          code: {type: integer}
+          details: {type: string}
+
+  responses:
+    BadRequest:
+      description: Bad Request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Not Found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
 security:
   - BearerAuth: []
 
@@ -252,6 +292,10 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/AuthResponse'}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /admin/users:
     get:
@@ -284,6 +328,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /admin/flags:
     get:
@@ -355,6 +407,12 @@ paths:
       responses:
         '200':
           description: Updated
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /admin/experiments:
     get:
@@ -378,6 +436,10 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Experiment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       tags:
         - Experiments
@@ -395,6 +457,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Experiment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /admin/experiments/{id}:
     get:
@@ -412,6 +478,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Experiment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
     patch:
       tags:
         - Experiments
@@ -430,6 +502,12 @@ paths:
       responses:
         '200':
           description: Updated
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /admin/experiments/{id}/status:
     post:
@@ -465,8 +543,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Experiment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '403':
           description: Not allowed (e.g. not an approver)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /v1/decide:
     post:
@@ -488,6 +576,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DecideResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
 
   /v1/events:
     post:
@@ -506,7 +596,7 @@ paths:
         '202':
           description: Accepted for processing
         '400':
-          description: Invalid events
+          $ref: '#/components/responses/BadRequest'
 
   /admin/reports/{experimentId}:
     get:
@@ -531,3 +621,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ExperimentReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
