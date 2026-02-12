@@ -19,6 +19,12 @@ type ApproverAssignment struct {
 	ApproverID     uuid.UUID
 }
 
+type Flag struct {
+	ID           string
+	DefaultValue string
+	Datatype     string
+}
+
 type User struct {
 	ID        uuid.UUID
 	Email     string

@@ -6,6 +6,7 @@ import (
 	"prod3-2026/internal/models"
 	"prod3-2026/internal/transport/http/middleware"
 	v1 "prod3-2026/internal/transport/http/v1"
+	"prod3-2026/internal/transport/http/v1/flags"
 	"prod3-2026/internal/transport/http/v1/users"
 
 	"github.com/google/uuid"
@@ -19,11 +20,12 @@ type readinessService interface {
 
 type Compositor struct {
 	users            *users.Handler
+	flags            *flags.Handler
 	readinessService readinessService
 }
 
-func New(users *users.Handler, readinessService readinessService) *Compositor {
-	return &Compositor{users: users, readinessService: readinessService}
+func New(users *users.Handler, flags *flags.Handler, readinessService readinessService) *Compositor {
+	return &Compositor{users: users, flags: flags, readinessService: readinessService}
 }
 
 // Health
@@ -147,33 +149,39 @@ func (c *Compositor) PostExperimentsIdStatus(ctx echo.Context, id uuid.UUID) err
 
 // Flags
 
-func (c *Compositor) GetFlags(ctx echo.Context) error {
+func (c *Compositor) GetFlags(ctx echo.Context, params v1.GetFlagsParams) error {
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleApprover, models.UserRoleExperimenter, models.UserRoleViewer); err != nil {
 		return err
 	}
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
+	return c.flags.ListFlags(ctx, params)
 }
 
 func (c *Compositor) PostFlags(ctx echo.Context) error {
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
 		return err
 	}
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
+	return c.flags.CreateFlag(ctx)
 }
 
 func (c *Compositor) GetFlagsKey(ctx echo.Context, key string) error {
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleApprover, models.UserRoleExperimenter, models.UserRoleViewer); err != nil {
 		return err
 	}
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
+	return c.flags.GetFlag(ctx, key)
 }
 
 func (c *Compositor) PatchFlagsKey(ctx echo.Context, key string) error {
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
+	return c.flags.PatchFlagsKey(ctx, key)
+}
+
+func (c *Compositor) DeleteFlagsKey(ctx echo.Context, key string) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
+	return c.flags.DeleteFlagsKey(ctx, key)
 }
 
 // Reports

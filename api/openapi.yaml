@@ -17,14 +17,13 @@ components:
   schemas:
     ValueType:
       type: string
-      enum: [ BOOLEAN, STRING, NUMBER, JSON ]
+      enum: [ boolean, string, number ]
 
     FlagValue:
       oneOf:
         - type: string
         - type: number
         - type: boolean
-        - type: object
 
     ExperimentStatus:
       type: string
@@ -119,7 +118,7 @@ components:
         valueType:
           $ref: '#/components/schemas/ValueType'
           x-oapi-codegen-extra-tags:
-            validate: required,oneof=BOOLEAN STRING NUMBER JSON
+            validate: required,oneof=boolean string number
         defaultValue:
           $ref: '#/components/schemas/FlagValue'
           x-oapi-codegen-extra-tags:
@@ -136,7 +135,7 @@ components:
         valueType:
           $ref: '#/components/schemas/ValueType'
           x-oapi-codegen-extra-tags:
-            validate: required,oneof=BOOLEAN STRING NUMBER JSON
+            validate: required,oneof=boolean string number
         defaultValue:
           $ref: '#/components/schemas/FlagValue'
           x-oapi-codegen-extra-tags:
@@ -634,6 +633,23 @@ paths:
       tags:
         - Flags
       summary: Список флагов (ADMIN/viewer only)
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100
+            default: 10
       responses:
         '200':
           description: List of flags
@@ -643,6 +659,10 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/FeatureFlag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
     post:
       tags:
         - Flags
@@ -660,17 +680,25 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FeatureFlag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /flags/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema: { type: string }
     get:
       tags:
         - Flags
       summary: Получить флаг (ADMIN only)
-      parameters:
-        - name: key
-          in: path
-          required: true
-          schema: { type: string }
       responses:
         '200':
           description: Flag details
@@ -678,15 +706,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FeatureFlag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
     patch:
       tags:
         - Flags
       summary: Обновить дефолтное значение
-      parameters:
-        - name: key
-          in: path
-          required: true
-          schema: { type: string }
       requestBody:
         required: true
         content:
@@ -699,10 +728,29 @@ paths:
       responses:
         '200':
           description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeatureFlag'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+        - Flags
+      summary: Удалить флаг (ADMIN only)
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
