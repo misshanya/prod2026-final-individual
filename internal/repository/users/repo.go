@@ -106,6 +106,9 @@ func (r *repo) UpdateUser(ctx context.Context, id uuid.UUID, email, password *st
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, errorz.ErrUserNotFound
 		}
+		if dberrors.IsUniqueViolation(err) {
+			return nil, errorz.ErrUserAlreadyExists
+		}
 		return nil, err
 	}
 	return toModelUser(u)
