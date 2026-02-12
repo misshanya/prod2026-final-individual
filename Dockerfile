@@ -16,7 +16,9 @@ RUN --mount=type=cache,target="/root/.cache/go-build" \
     --mount=type=cache,target="/go/pkg/mod" \
     go build -ldflags="-s -w" -o service ./cmd/
 
-FROM scratch AS runner
+FROM alpine:latest AS runner
+
+RUN apk add --no-cache curl tzdata
 
 WORKDIR /app
 
