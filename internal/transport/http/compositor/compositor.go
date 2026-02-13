@@ -6,6 +6,7 @@ import (
 	"prod3-2026/internal/models"
 	"prod3-2026/internal/transport/http/middleware"
 	v1 "prod3-2026/internal/transport/http/v1"
+	"prod3-2026/internal/transport/http/v1/experiments"
 	"prod3-2026/internal/transport/http/v1/flags"
 	"prod3-2026/internal/transport/http/v1/users"
 
@@ -21,11 +22,12 @@ type readinessService interface {
 type Compositor struct {
 	users            *users.Handler
 	flags            *flags.Handler
+	experiments      *experiments.Handler
 	readinessService readinessService
 }
 
-func New(users *users.Handler, flags *flags.Handler, readinessService readinessService) *Compositor {
-	return &Compositor{users: users, flags: flags, readinessService: readinessService}
+func New(users *users.Handler, flags *flags.Handler, experiments *experiments.Handler, readinessService readinessService) *Compositor {
+	return &Compositor{users: users, flags: flags, experiments: experiments, readinessService: readinessService}
 }
 
 // Health
@@ -106,36 +108,25 @@ func (c *Compositor) GetExperiments(ctx echo.Context, params v1.GetExperimentsPa
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleApprover, models.UserRoleExperimenter, models.UserRoleViewer); err != nil {
 		return err
 	}
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
+	return c.experiments.List(ctx, params)
 }
 
 func (c *Compositor) GetExperimentsId(ctx echo.Context, id uuid.UUID) error {
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleApprover, models.UserRoleExperimenter, models.UserRoleViewer); err != nil {
 		return err
 	}
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
+	return c.experiments.GetById(ctx, id)
 }
 
 func (c *Compositor) PostExperiments(ctx echo.Context) error {
-	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter); err != nil {
 		return err
 	}
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
-}
-
-func (c *Compositor) GetAdminExperimentsId(ctx echo.Context, id uuid.UUID) error {
-	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleApprover, models.UserRoleExperimenter, models.UserRoleViewer); err != nil {
-		return err
-	}
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
+	return c.experiments.Create(ctx)
 }
 
 func (c *Compositor) PatchExperimentsId(ctx echo.Context, id uuid.UUID) error {
-	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter, models.UserRoleViewer); err != nil {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter); err != nil {
 		return err
 	}
 	//TODO implement me
@@ -186,7 +177,7 @@ func (c *Compositor) DeleteFlagsKey(ctx echo.Context, key string) error {
 
 // Reports
 
-func (c *Compositor) GetReportsExperimentId(ctx echo.Context, experimentId int, params v1.GetReportsExperimentIdParams) error {
+func (c *Compositor) GetReportsExperimentId(ctx echo.Context, experimentId uuid.UUID, params v1.GetReportsExperimentIdParams) error {
 	//TODO implement me
 	return ctx.NoContent(http.StatusNotImplemented)
 }

@@ -40,6 +40,10 @@ import (
 	flagsservice "prod3-2026/internal/service/flags"
 	flagshandler "prod3-2026/internal/transport/http/v1/flags"
 
+	experimentsrepo "prod3-2026/internal/repository/experiments"
+	experimentsservice "prod3-2026/internal/service/experiments"
+	experimentshandler "prod3-2026/internal/transport/http/v1/experiments"
+
 	mymiddleware "prod3-2026/internal/transport/http/middleware"
 )
 
@@ -81,9 +85,13 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 	flagsService := flagsservice.New(flagsRepo)
 	flagsHandler := flagshandler.New(flagsService)
 
+	experimentsRepo := experimentsrepo.New(a.dbPool)
+	experimentsService := experimentsservice.New(experimentsRepo)
+	experimentsHandler := experimentshandler.New(experimentsService)
+
 	readinessService := readiness.New(a.dbPool)
 
-	comp := compositor.New(usersHandler, flagsHandler, readinessService)
+	comp := compositor.New(usersHandler, flagsHandler, experimentsHandler, readinessService)
 
 	authMw := mymiddleware.NewAuthMiddleware(a.cfg.JWT.Secret)
 

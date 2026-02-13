@@ -19,6 +19,41 @@ type ApproverAssignment struct {
 	ApproverID     uuid.UUID
 }
 
+type Experiment struct {
+	ID           uuid.UUID
+	ExperimentID uuid.UUID
+	FlagKey      string
+	OwnerID      uuid.UUID
+	Name         string
+	Status       string
+	Version      int32
+	Traffic      int16
+}
+
+type ExperimentApproval struct {
+	ExperimentID uuid.UUID
+	ApproverID   uuid.UUID
+	CreatedAt    pgtype.Timestamptz
+}
+
+type ExperimentAuditLog struct {
+	ID           uuid.UUID
+	ExperimentID uuid.UUID
+	UserID       uuid.UUID
+	Action       string
+	Comment      pgtype.Text
+	CreatedAt    pgtype.Timestamptz
+}
+
+type ExperimentVariant struct {
+	ID           uuid.UUID
+	ExperimentID uuid.UUID
+	Name         string
+	Value        string
+	Weight       int16
+	IsControl    bool
+}
+
 type Flag struct {
 	ID           string
 	DefaultValue string

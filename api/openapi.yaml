@@ -161,7 +161,7 @@ components:
             validate: required
         weight:
           type: integer
-          description: "Вес варианта в процентах. Сумма весов всех вариантов должна быть 100 * traffic"
+          description: "Вес варианта в процентах. Сумма весов всех вариантов должна быть равна traffic"
           example: 50
           minimum: 0
           maximum: 100
@@ -174,7 +174,8 @@ components:
       type: object
       properties:
         id:
-          type: integer
+          type: string
+          format: uuid
         name:
           type: string
           x-oapi-codegen-extra-tags:
@@ -209,7 +210,7 @@ components:
 
     CreateExperimentRequest:
       type: object
-      required: [ name, flagKey, variants ]
+      required: [ name, flagKey, traffic, variants ]
       properties:
         name:
           type: string
@@ -333,7 +334,7 @@ components:
     ExperimentReport:
       type: object
       properties:
-        experimentId: { type: integer }
+        experimentId: { type: string, format: uuid }
         generatedAt: { type: string, format: date-time }
         variants:
           type: array
@@ -947,7 +948,7 @@ paths:
         - name: experimentId
           in: path
           required: true
-          schema: { type: integer }
+          schema: { type: string, format: uuid }
         - name: from
           in: query
           schema: { type: string, format: date-time }

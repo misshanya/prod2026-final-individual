@@ -1,0 +1,27 @@
+-- name: IsApproverAssigned :one
+SELECT EXISTS (
+    SELECT 1
+    FROM approver_assignments
+    WHERE experimenter_id = @owner_id::uuid
+        AND approver_id = @approver_id::uuid
+);
+
+-- name: GetMinApprovalsRequired :one
+SELECT coalesce(min_approvals, 1)::int
+FROM approval_settings
+WHERE user_id = $1;
+
+-- name: AddApprovalVote :exec
+INSERT INTO experiment_approvals (experiment_id, approver_id)
+VALUES ($1, $2)
+ON CONFLICT DO NOTHING;
+
+-- name: CountApprovals :one
+SELECT count(*)::int
+FROM experiment_approvals
+WHERE experiment_id = $1;
+
+-- name: ResetApprovals :exec
+-- сброс голосов для повтороного ревью
+DELETE FROM experiment_approvals
+WHERE experiment_id = $1;

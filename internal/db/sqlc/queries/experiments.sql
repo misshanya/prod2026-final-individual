@@ -1,0 +1,78 @@
+-- name: CreateExperiment :one
+INSERT INTO experiments (
+    experiment_id,
+    flag_key,
+    name,
+    status,
+    version,
+    traffic,
+    owner_id
+) VALUES (
+    $1, $2, $3, $4, 1, $5, $6
+) RETURNING *;
+
+-- name: GetLatestExperimentVersion :one
+SELECT * FROM experiments
+WHERE experiment_id = $1
+ORDER BY version DESC
+LIMIT 1;
+
+-- name: ListExperiments :many
+SELECT DISTINCT ON (experiment_id) * FROM experiments
+WHERE 
+    (sqlc.narg('flag_key')::TEXT IS NULL OR flag_key = sqlc.narg('flag_key')) AND
+    (sqlc.narg('status')::TEXT IS NULL OR status = sqlc.narg('status'))
+ORDER BY experiment_id, version DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CreateNewVersion :one
+INSERT INTO experiments (
+    experiment_id,
+    flag_key,
+    name,
+    status,
+    version,
+    traffic,
+    owner_id
+)
+SELECT 
+    e.experiment_id as experiment_id,
+    COALESCE(sqlc.narg('flag_key'), e.flag_key) as flag_key,
+    COALESCE(sqlc.narg('name'), e.name) as name,
+    COALESCE(sqlc.narg('status'), e.status) as status,
+    e.version + 1 as version,
+    COALESCE(sqlc.narg('traffic'), e.traffic) as traffic,
+    sqlc.arg('owner_id') as owner_id
+FROM experiments e
+WHERE e.id = sqlc.arg('parent_id')
+RETURNING *;
+
+-- name: UpdateExperimentStatus :one
+UPDATE experiments
+SET status = $2
+WHERE id = $1
+RETURNING *;
+
+-- name: DeleteExperiment :execrows
+DELETE FROM experiments
+WHERE experiment_id = (SELECT e.experiment_id FROM experiments e WHERE e.id = $1);
+
+-- name: CreateExperimentVariant :one
+INSERT INTO experiment_variants (
+    experiment_id,
+    name,
+    value,
+    weight,
+    is_control
+) VALUES (
+    $1, $2, $3, $4, $5
+) RETURNING *;
+
+-- name: GetExperimentVariants :many
+SELECT * FROM experiment_variants
+WHERE experiment_id = $1
+ORDER BY is_control DESC, name;
+
+-- name: LogExperimentAction :exec
+INSERT INTO experiment_audit_log (experiment_id, user_id, action, comment)
+VALUES ($1, $2, $3, $4);
