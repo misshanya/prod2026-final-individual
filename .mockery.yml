@@ -15,3 +15,6 @@ packages:
   prod3-2026/internal/service/users:
     config:
       all: true
+  prod3-2026/internal/service/experiments:
+    config:
+      all: true
