@@ -114,3 +114,93 @@ func (h *Handler) Reject(c echo.Context, id uuid.UUID) error {
 	resp := toV1Experiment(exp)
 	return c.JSON(http.StatusOK, &resp)
 }
+
+func (h *Handler) Start(c echo.Context, id uuid.UUID) error {
+	userIDStr := c.Get(middleware.ContextKeyUserID).(string)
+	userId, _ := uuid.Parse(userIDStr)
+	userRole := c.Get(middleware.ContextKeyRole).(string)
+
+	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionStart, nil)
+	if err != nil {
+		if errors.Is(err, errorz.ErrExperimentNotFound) {
+			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
+				Code:    http.StatusNotFound,
+				Message: "Experiment not found",
+			})
+		}
+		if errors.Is(err, errorz.ErrForbidden) {
+			return c.JSON(http.StatusForbidden, &dto.HTTPStatus{
+				Code:    http.StatusForbidden,
+				Message: "Forbidden",
+			})
+		}
+		slog.Default().Error("failed to start exp", "err", err.Error())
+		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
+			Code:    http.StatusInternalServerError,
+			Message: errorz.ErrInternalServerError.Error(),
+		})
+	}
+
+	resp := toV1Experiment(exp)
+	return c.JSON(http.StatusOK, &resp)
+}
+
+func (h *Handler) Pause(c echo.Context, id uuid.UUID) error {
+	userIDStr := c.Get(middleware.ContextKeyUserID).(string)
+	userId, _ := uuid.Parse(userIDStr)
+	userRole := c.Get(middleware.ContextKeyRole).(string)
+
+	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionPause, nil)
+	if err != nil {
+		if errors.Is(err, errorz.ErrExperimentNotFound) {
+			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
+				Code:    http.StatusNotFound,
+				Message: "Experiment not found",
+			})
+		}
+		if errors.Is(err, errorz.ErrForbidden) {
+			return c.JSON(http.StatusForbidden, &dto.HTTPStatus{
+				Code:    http.StatusForbidden,
+				Message: "Forbidden",
+			})
+		}
+		slog.Default().Error("failed to pause exp", "err", err.Error())
+		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
+			Code:    http.StatusInternalServerError,
+			Message: errorz.ErrInternalServerError.Error(),
+		})
+	}
+
+	resp := toV1Experiment(exp)
+	return c.JSON(http.StatusOK, &resp)
+}
+
+func (h *Handler) Finish(c echo.Context, id uuid.UUID) error {
+	userIDStr := c.Get(middleware.ContextKeyUserID).(string)
+	userId, _ := uuid.Parse(userIDStr)
+	userRole := c.Get(middleware.ContextKeyRole).(string)
+
+	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionFinish, nil)
+	if err != nil {
+		if errors.Is(err, errorz.ErrExperimentNotFound) {
+			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
+				Code:    http.StatusNotFound,
+				Message: "Experiment not found",
+			})
+		}
+		if errors.Is(err, errorz.ErrForbidden) {
+			return c.JSON(http.StatusForbidden, &dto.HTTPStatus{
+				Code:    http.StatusForbidden,
+				Message: "Forbidden",
+			})
+		}
+		slog.Default().Error("failed to finish exp", "err", err.Error())
+		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
+			Code:    http.StatusInternalServerError,
+			Message: errorz.ErrInternalServerError.Error(),
+		})
+	}
+
+	resp := toV1Experiment(exp)
+	return c.JSON(http.StatusOK, &resp)
+}

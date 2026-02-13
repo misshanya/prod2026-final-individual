@@ -179,24 +179,21 @@ func (c *Compositor) PostExperimentsIdStart(ctx echo.Context, id types.UUID) err
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter); err != nil {
 		return err
 	}
-	//TODO implement me
-	panic("implement me")
+	return c.experiments.Start(ctx, id)
 }
 
 func (c *Compositor) PostExperimentsIdPause(ctx echo.Context, id types.UUID) error {
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter); err != nil {
 		return err
 	}
-	//TODO implement me
-	panic("implement me")
+	return c.experiments.Pause(ctx, id)
 }
 
 func (c *Compositor) PostExperimentsIdStop(ctx echo.Context, id types.UUID) error {
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter); err != nil {
 		return err
 	}
-	//TODO implement me
-	panic("implement me")
+	return c.experiments.Finish(ctx, id)
 }
 
 func (c *Compositor) PostExperimentsIdArchive(ctx echo.Context, id types.UUID) error {
