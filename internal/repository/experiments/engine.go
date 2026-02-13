@@ -1,0 +1,83 @@
+package experiments
+
+import (
+	"context"
+	"prod3-2026/internal/engine"
+
+	"github.com/google/uuid"
+)
+
+func (r *Repo) BuildEngineConfig(ctx context.Context) (*engine.Configuration, error) {
+	dbFlags, err := r.q.GetAllFlags(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	dbExps, err := r.q.GetActiveExperiments(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	dbVariants, err := r.q.GetVariantsForActiveExperiments(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	tempExps := make(map[uuid.UUID]*engine.ExperimentConfig, len(dbExps))
+
+	for _, e := range dbExps {
+		exp := &engine.ExperimentConfig{
+			ID:           e.ID,
+			Name:         e.Name,
+			Salt:         e.ExperimentID.String(),
+			TrafficLimit: uint32(e.Traffic),
+			Variants:     make([]engine.VariantConfig, 0),
+		}
+		tempExps[e.ID] = exp
+	}
+
+	for _, v := range dbVariants {
+		exp, exists := tempExps[v.ExperimentID]
+		if !exists {
+			continue
+		}
+
+		variant := engine.VariantConfig{
+			ID:        v.ID,
+			Name:      v.Name,
+			Value:     v.Value,
+			BucketEnd: uint32(v.Weight),
+		}
+
+		exp.Variants = append(exp.Variants, variant)
+	}
+
+	for _, exp := range tempExps {
+		var currentSum uint32 = 0
+		for i := range exp.Variants {
+			weight := exp.Variants[i].BucketEnd
+			currentSum += weight
+			exp.Variants[i].BucketEnd = currentSum
+		}
+	}
+
+	expsByFlag := make(map[string][]engine.ExperimentConfig)
+	for _, e := range dbExps {
+		if exp, ok := tempExps[e.ID]; ok {
+			expsByFlag[e.FlagKey] = append(expsByFlag[e.FlagKey], *exp)
+		}
+	}
+
+	finalConfig := &engine.Configuration{
+		Flags: make(map[string]engine.FlagConfig, len(dbFlags)),
+	}
+
+	for _, f := range dbFlags {
+		finalConfig.Flags[f.ID] = engine.FlagConfig{
+			DefaultValue: f.DefaultValue,
+			Experiments:  expsByFlag[f.ID],
+		}
+	}
+
+	return finalConfig, nil
+}

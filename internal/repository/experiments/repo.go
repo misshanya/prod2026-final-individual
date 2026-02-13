@@ -14,19 +14,19 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type repo struct {
+type Repo struct {
 	db *pgxpool.Pool
 	q  *storage.Queries
 }
 
-func New(db *pgxpool.Pool) *repo {
-	return &repo{
+func New(db *pgxpool.Pool) *Repo {
+	return &Repo{
 		db: db,
 		q:  storage.New(db),
 	}
 }
 
-func (r *repo) CreateExperiment(ctx context.Context, flagKey, name string, traffic int16, variants []models.Variant, ownerID uuid.UUID) (*models.Experiment, error) {
+func (r *Repo) CreateExperiment(ctx context.Context, flagKey, name string, traffic int16, variants []models.Variant, ownerID uuid.UUID) (*models.Experiment, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -73,7 +73,7 @@ func (r *repo) CreateExperiment(ctx context.Context, flagKey, name string, traff
 	return toModelExperiment(exp, modelVariants), nil
 }
 
-func (r *repo) GetExperiment(ctx context.Context, id uuid.UUID) (*models.Experiment, error) {
+func (r *Repo) GetExperiment(ctx context.Context, id uuid.UUID) (*models.Experiment, error) {
 	exp, err := r.q.GetLatestExperimentVersion(ctx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -90,7 +90,7 @@ func (r *repo) GetExperiment(ctx context.Context, id uuid.UUID) (*models.Experim
 	return toModelExperiment(exp, toModelVariants(variants)), nil
 }
 
-func (r *repo) ListExperiments(ctx context.Context, flagKey *string, status *models.ExperimentStatus, limit, offset int32) ([]models.Experiment, error) {
+func (r *Repo) ListExperiments(ctx context.Context, flagKey *string, status *models.ExperimentStatus, limit, offset int32) ([]models.Experiment, error) {
 	arg := storage.ListExperimentsParams{
 		Limit:  limit,
 		Offset: offset,
@@ -114,7 +114,7 @@ func (r *repo) ListExperiments(ctx context.Context, flagKey *string, status *mod
 	return result, nil
 }
 
-func (r *repo) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, status models.ExperimentStatus) (*models.Experiment, error) {
+func (r *Repo) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, status models.ExperimentStatus) (*models.Experiment, error) {
 	exp, err := r.q.UpdateExperimentStatus(ctx, storage.UpdateExperimentStatusParams{
 		ID:     id,
 		Status: string(status),
@@ -134,7 +134,7 @@ func (r *repo) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, status 
 	return toModelExperiment(exp, toModelVariants(variants)), nil
 }
 
-func (r *repo) CreateNewVersion(ctx context.Context, parentID uuid.UUID, flagKey, name *string, traffic *int16, variants []models.Variant) (*models.Experiment, error) {
+func (r *Repo) CreateNewVersion(ctx context.Context, parentID uuid.UUID, flagKey, name *string, traffic *int16, variants []models.Variant) (*models.Experiment, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -186,7 +186,7 @@ func (r *repo) CreateNewVersion(ctx context.Context, parentID uuid.UUID, flagKey
 	return toModelExperiment(exp, modelVariants), nil
 }
 
-func (r *repo) DeleteExperiment(ctx context.Context, id uuid.UUID) error {
+func (r *Repo) DeleteExperiment(ctx context.Context, id uuid.UUID) error {
 	rows, err := r.q.DeleteExperiment(ctx, id)
 	if err != nil {
 		return err
@@ -197,7 +197,7 @@ func (r *repo) DeleteExperiment(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-func (r *repo) IsApproverAssigned(ctx context.Context, approverId, ownerId uuid.UUID) (bool, error) {
+func (r *Repo) IsApproverAssigned(ctx context.Context, approverId, ownerId uuid.UUID) (bool, error) {
 	res, err := r.q.IsApproverAssigned(ctx, storage.IsApproverAssignedParams{
 		ApproverID: approverId,
 		OwnerID:    ownerId,
@@ -212,7 +212,7 @@ func (r *repo) IsApproverAssigned(ctx context.Context, approverId, ownerId uuid.
 	return res, nil
 }
 
-func (r *repo) SetMinApprovalsRequired(ctx context.Context, experimenterID uuid.UUID, minApprovals int) error {
+func (r *Repo) SetMinApprovalsRequired(ctx context.Context, experimenterID uuid.UUID, minApprovals int) error {
 	err := r.q.SetMinApprovalsRequired(ctx, storage.SetMinApprovalsRequiredParams{
 		UserID:       experimenterID,
 		MinApprovals: int32(minApprovals),
@@ -226,11 +226,11 @@ func (r *repo) SetMinApprovalsRequired(ctx context.Context, experimenterID uuid.
 	return nil
 }
 
-func (r *repo) GetMinApprovalsRequired(ctx context.Context, id uuid.UUID) (int32, error) {
+func (r *Repo) GetMinApprovalsRequired(ctx context.Context, id uuid.UUID) (int32, error) {
 	return r.q.GetMinApprovalsRequired(ctx, id)
 }
 
-func (r *repo) AddApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error {
+func (r *Repo) AddApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error {
 	err := r.q.AddApprover(ctx, storage.AddApproverParams{
 		ExperimenterID: experimenterID,
 		ApproverID:     approverID,
@@ -244,7 +244,7 @@ func (r *repo) AddApprover(ctx context.Context, experimenterID, approverID uuid.
 	return nil
 }
 
-func (r *repo) AddApprovalVote(ctx context.Context, id uuid.UUID, approverId uuid.UUID, ownerId uuid.UUID) (*models.ExperimentStatus, error) {
+func (r *Repo) AddApprovalVote(ctx context.Context, id uuid.UUID, approverId uuid.UUID, ownerId uuid.UUID) (*models.ExperimentStatus, error) {
 	// TODO: делать в одной транзакции
 
 	err := r.q.AddApprovalVote(ctx, storage.AddApprovalVoteParams{
@@ -277,15 +277,15 @@ func (r *repo) AddApprovalVote(ctx context.Context, id uuid.UUID, approverId uui
 	return &newStatus, nil
 }
 
-func (r *repo) CountApprovals(ctx context.Context, id uuid.UUID) (int32, error) {
+func (r *Repo) CountApprovals(ctx context.Context, id uuid.UUID) (int32, error) {
 	return r.q.CountApprovals(ctx, id)
 }
 
-func (r *repo) ResetApprovals(ctx context.Context, id uuid.UUID) error {
+func (r *Repo) ResetApprovals(ctx context.Context, id uuid.UUID) error {
 	return r.q.ResetApprovals(ctx, id)
 }
 
-func (r *repo) LogExperimentAction(ctx context.Context, experimentID uuid.UUID, userID uuid.UUID, action string, comment *string) error {
+func (r *Repo) LogExperimentAction(ctx context.Context, experimentID uuid.UUID, userID uuid.UUID, action string, comment *string) error {
 	params := storage.LogExperimentActionParams{
 		ExperimentID: experimentID,
 		UserID:       userID,

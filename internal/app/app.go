@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"prod3-2026/internal/engine"
 	"prod3-2026/internal/jwt"
 	"prod3-2026/internal/models"
 	"prod3-2026/internal/service/readiness"
+	"prod3-2026/internal/transport/http/v1/decision"
 	"strings"
 	"time"
 
@@ -48,14 +50,15 @@ import (
 )
 
 type App struct {
-	cfg          *config.Config
-	l            *slog.Logger
-	e            *echo.Echo
-	dbPool       *pgxpool.Pool
-	s3Client     *s3.Client
-	kafkaWriter  *kafka.Writer
-	kafkaReader  *kafka.Reader
-	valkeyClient valkey.Client
+	cfg            *config.Config
+	l              *slog.Logger
+	e              *echo.Echo
+	dbPool         *pgxpool.Pool
+	s3Client       *s3.Client
+	kafkaWriter    *kafka.Writer
+	kafkaReader    *kafka.Reader
+	valkeyClient   valkey.Client
+	decisionEngine *engine.Engine
 }
 
 // New creates and initializes a new instance of App
@@ -91,7 +94,11 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 
 	readinessService := readiness.New(a.dbPool)
 
-	comp := compositor.New(usersHandler, flagsHandler, experimentsHandler, readinessService)
+	decisionEngine := engine.New(experimentsRepo)
+	a.decisionEngine = decisionEngine
+	decisionHandler := decision.New(decisionEngine)
+
+	comp := compositor.New(usersHandler, flagsHandler, experimentsHandler, decisionHandler, readinessService)
 
 	authMw := mymiddleware.NewAuthMiddleware(a.cfg.JWT.Secret)
 
@@ -133,8 +140,11 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 }
 
 // Start performs a start of all functional services
-func (a *App) Start(errChan chan<- error) {
+func (a *App) Start(ctx context.Context, errChan chan<- error) {
 	a.l.Info("Starting...")
+
+	go a.decisionEngine.StartPoller(ctx)
+
 	if err := a.e.Start(a.cfg.HttpSrv.Addr); err != nil {
 		errChan <- err
 	}
