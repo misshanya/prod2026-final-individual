@@ -204,6 +204,20 @@ func (r *repo) IsApproverAssigned(ctx context.Context, approverId, ownerId uuid.
 	})
 }
 
+func (r *repo) SetMinApprovalsRequired(ctx context.Context, experimenterID uuid.UUID, minApprovals int) error {
+	err := r.q.SetMinApprovalsRequired(ctx, storage.SetMinApprovalsRequiredParams{
+		UserID:       experimenterID,
+		MinApprovals: int32(minApprovals),
+	})
+	if err != nil {
+		if dberrors.IsForeignKeyViolation(err) {
+			return errorz.ErrUserNotFound
+		}
+		return err
+	}
+	return nil
+}
+
 func (r *repo) GetMinApprovalsRequired(ctx context.Context, id uuid.UUID) (int32, error) {
 	return r.q.GetMinApprovalsRequired(ctx, id)
 }

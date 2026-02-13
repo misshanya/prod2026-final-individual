@@ -17,6 +17,7 @@ type repo interface {
 	ListUsers(ctx context.Context, limit, offset int32) ([]*models.User, error)
 	UpdateUser(ctx context.Context, id uuid.UUID, email, password *string, role *models.UserRole) (*models.User, error)
 	DeleteUser(ctx context.Context, id uuid.UUID) error
+	GetExperimenter(ctx context.Context, id uuid.UUID) (*models.UserWithSettings, error)
 }
 
 type jwtManager interface {
@@ -68,6 +69,10 @@ func (s *service) Login(ctx context.Context, email string, password string) (*mo
 
 func (s *service) GetUser(ctx context.Context, id uuid.UUID) (*models.User, error) {
 	return s.repo.GetUser(ctx, id)
+}
+
+func (s *service) GetExperimenter(ctx context.Context, id uuid.UUID) (*models.UserWithSettings, error) {
+	return s.repo.GetExperimenter(ctx, id)
 }
 
 func (s *service) GetUserByEmail(ctx context.Context, email string) (*models.User, error) {

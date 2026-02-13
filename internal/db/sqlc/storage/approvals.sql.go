@@ -56,6 +56,31 @@ func (q *Queries) CountApprovals(ctx context.Context, experimentID uuid.UUID) (i
 	return column_1, err
 }
 
+const getApprovers = `-- name: GetApprovers :many
+SELECT approver_id FROM approver_assignments
+WHERE experimenter_id = $1
+`
+
+func (q *Queries) GetApprovers(ctx context.Context, experimenterID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, getApprovers, experimenterID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var approver_id uuid.UUID
+		if err := rows.Scan(&approver_id); err != nil {
+			return nil, err
+		}
+		items = append(items, approver_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getMinApprovalsRequired = `-- name: GetMinApprovalsRequired :one
 SELECT coalesce(min_approvals, 1)::int
 FROM approval_settings
@@ -98,5 +123,23 @@ WHERE experiment_id = $1
 // сброс голосов для повтороного ревью
 func (q *Queries) ResetApprovals(ctx context.Context, experimentID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, resetApprovals, experimentID)
+	return err
+}
+
+const setMinApprovalsRequired = `-- name: SetMinApprovalsRequired :exec
+INSERT INTO approval_settings (user_id, min_approvals)
+VALUES ($1, $2)
+ON CONFLICT (user_id)
+    DO UPDATE SET
+    min_approvals = EXCLUDED.min_approvals
+`
+
+type SetMinApprovalsRequiredParams struct {
+	UserID       uuid.UUID
+	MinApprovals int32
+}
+
+func (q *Queries) SetMinApprovalsRequired(ctx context.Context, arg SetMinApprovalsRequiredParams) error {
+	_, err := q.db.Exec(ctx, setMinApprovalsRequired, arg.UserID, arg.MinApprovals)
 	return err
 }

@@ -90,6 +90,53 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 	return i, err
 }
 
+const getUserProfileWithSettings = `-- name: GetUserProfileWithSettings :one
+SELECT
+    u.id,
+    u.email,
+    u.password,
+    u.role,
+    u.created_at,
+    u.updated_at,
+    COALESCE(aps.min_approvals, 1)::int as min_approvals,
+    COALESCE(
+        array_agg(aa.approver_id) FILTER (WHERE aa.approver_id IS NOT NULL),
+        '{}'::uuid[]
+    )::uuid[] as approver_ids
+FROM users u
+    LEFT JOIN approval_settings aps ON u.id = aps.user_id
+    LEFT JOIN approver_assignments aa ON u.id = aa.experimenter_id
+WHERE u.id = $1
+GROUP BY u.id, aps.min_approvals
+`
+
+type GetUserProfileWithSettingsRow struct {
+	ID           uuid.UUID
+	Email        string
+	Password     string
+	Role         string
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+	MinApprovals int32
+	ApproverIds  []uuid.UUID
+}
+
+func (q *Queries) GetUserProfileWithSettings(ctx context.Context, id uuid.UUID) (GetUserProfileWithSettingsRow, error) {
+	row := q.db.QueryRow(ctx, getUserProfileWithSettings, id)
+	var i GetUserProfileWithSettingsRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Password,
+		&i.Role,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.MinApprovals,
+		&i.ApproverIds,
+	)
+	return i, err
+}
+
 const listUsers = `-- name: ListUsers :many
 SELECT id, email, password, role, created_at, updated_at FROM users
 ORDER BY created_at

@@ -33,3 +33,22 @@ RETURNING *;
 -- name: DeleteUser :exec
 DELETE FROM users
 WHERE id = $1;
+
+-- name: GetUserProfileWithSettings :one
+SELECT
+    u.id,
+    u.email,
+    u.password,
+    u.role,
+    u.created_at,
+    u.updated_at,
+    COALESCE(aps.min_approvals, 1)::int as min_approvals,
+    COALESCE(
+        array_agg(aa.approver_id) FILTER (WHERE aa.approver_id IS NOT NULL),
+        '{}'::uuid[]
+    )::uuid[] as approver_ids
+FROM users u
+    LEFT JOIN approval_settings aps ON u.id = aps.user_id
+    LEFT JOIN approver_assignments aa ON u.id = aa.experimenter_id
+WHERE u.id = $1
+GROUP BY u.id, aps.min_approvals;

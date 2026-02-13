@@ -19,6 +19,7 @@ type repo interface {
 	AddApprovalVote(ctx context.Context, id uuid.UUID, approverId uuid.UUID) (*models.ExperimentStatus, error)
 	LogExperimentAction(ctx context.Context, experimentID uuid.UUID, userID uuid.UUID, action string, comment *string) error
 	AddApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error
+	SetMinApprovalsRequired(ctx context.Context, id uuid.UUID, minApprovals int) error
 }
 
 type service struct {
@@ -49,6 +50,10 @@ func (s *service) UpdateExperiment(ctx context.Context, id uuid.UUID, flagKey, n
 
 func (s *service) AddApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error {
 	return s.repo.AddApprover(ctx, experimenterID, approverID)
+}
+
+func (s *service) SetMinApprovalsRequired(ctx context.Context, id uuid.UUID, minApprovals int) error {
+	return s.repo.SetMinApprovalsRequired(ctx, id, minApprovals)
 }
 
 func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, callerRole models.UserRole, callerID uuid.UUID, action models.Action, comment *string) (*models.Experiment, error) {

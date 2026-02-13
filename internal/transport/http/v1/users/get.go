@@ -12,7 +12,44 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
+	"github.com/oapi-codegen/runtime/types"
+	openapitypes "github.com/oapi-codegen/runtime/types"
 )
+
+func (h *Handler) GetExperimenter(c echo.Context, id uuid.UUID) error {
+	u, err := h.service.GetExperimenter(c.Request().Context(), id)
+	if err != nil {
+		if errors.Is(err, errorz.ErrUserNotFound) {
+			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
+				Code:    http.StatusNotFound,
+				Message: errorz.ErrUserNotFound.Error(),
+			})
+		}
+		slog.Default().Error("failed to get experimenter", "err", err.Error())
+		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
+			Code:    http.StatusInternalServerError,
+			Message: errorz.ErrInternalServerError.Error(),
+		})
+	}
+
+	email := openapitypes.Email(u.Email)
+	userId := u.ID
+	role := v1.UserRole(u.Role)
+	resp := v1.Experimenter{
+		ApprovalSettings: struct {
+			ApproverUserIds   *[]types.UUID `json:"approverUserIds,omitempty"`
+			RequiredApprovals *int          `json:"requiredApprovals,omitempty" validate:"gte=0"`
+		}{
+			ApproverUserIds:   &u.Settings.Approvers,
+			RequiredApprovals: &u.Settings.MinApprovals,
+		},
+		Email: &email,
+		Id:    &userId,
+		Role:  &role,
+	}
+
+	return c.JSON(http.StatusOK, &resp)
+}
 
 func (h *Handler) GetMe(c echo.Context) error {
 	userIDStr := c.Get(middleware.ContextKeyUserID).(string)

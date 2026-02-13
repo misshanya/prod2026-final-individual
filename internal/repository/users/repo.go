@@ -52,6 +52,31 @@ func (r *repo) GetUser(ctx context.Context, id uuid.UUID) (*models.User, error) 
 	return toModelUser(u)
 }
 
+func (r *repo) GetExperimenter(ctx context.Context, id uuid.UUID) (*models.UserWithSettings, error) {
+	u, err := r.q.GetUserProfileWithSettings(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, errorz.ErrUserNotFound
+		}
+		return nil, err
+	}
+
+	return &models.UserWithSettings{
+		User: &models.User{
+			ID:        u.ID,
+			Email:     u.Email,
+			Role:      models.UserRole(u.Role),
+			CreatedAt: u.CreatedAt.Time,
+			UpdatedAt: u.UpdatedAt.Time,
+		},
+		Settings: &models.ApprovalConfig{
+			UserID:       u.ID,
+			MinApprovals: int(u.MinApprovals),
+			Approvers:    u.ApproverIds,
+		},
+	}, nil
+}
+
 func (r *repo) GetUserByEmail(ctx context.Context, email string) (*models.User, error) {
 	u, err := r.q.GetUserByEmail(ctx, email)
 	if err != nil {

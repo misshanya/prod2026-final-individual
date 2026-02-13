@@ -2,6 +2,7 @@ package experiments
 
 import (
 	"errors"
+	"log/slog"
 	"net/http"
 	"prod3-2026/internal/errorz"
 	"prod3-2026/internal/transport/http/dto"
@@ -31,8 +32,35 @@ func (h *Handler) AddApprover(c echo.Context, experimenterID uuid.UUID) error {
 				Message: "User not found",
 			})
 		}
+		slog.Default().Error("failed to add approver", "err", err)
 		return c.JSON(http.StatusInternalServerError, err)
 	}
 
 	return c.NoContent(http.StatusCreated)
+}
+
+func (h *Handler) SetMinApprovals(c echo.Context, id uuid.UUID) error {
+	var req v1.SetMinApprovals
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, err)
+	}
+	if err := h.validator.StructCtx(c.Request().Context(), &req); err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]any{
+			"errors": mappers.MapValidationErrors(err),
+		})
+	}
+
+	err := h.service.SetMinApprovalsRequired(c.Request().Context(), id, req.Value)
+	if err != nil {
+		if errors.Is(err, errorz.ErrUserNotFound) {
+			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
+				Code:    http.StatusNotFound,
+				Message: "User not found",
+			})
+		}
+		slog.Default().Error("failed to set min approvals", "id", id, "err", err)
+		return c.JSON(http.StatusInternalServerError, errorz.ErrInternalServerError.Error())
+	}
+
+	return c.NoContent(http.StatusOK)
 }

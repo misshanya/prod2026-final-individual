@@ -54,19 +54,38 @@ components:
           $ref: '#/components/schemas/UserRole'
           x-oapi-codegen-extra-tags:
             validate: required
-        approvalSettings:
-          type: object
+
+    Experimenter:
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          required:
+            - approvalSettings
           properties:
-            requiredApprovals:
-              type: integer
-              x-oapi-codegen-extra-tags:
-                validate: gte=0
-            approverUserIds:
-              type: array
-              items:
-                type: string
-                x-oapi-codegen-extra-tags:
-                  validate: uuid
+            approvalSettings:
+              type: object
+              properties:
+                requiredApprovals:
+                  type: integer
+                  x-oapi-codegen-extra-tags:
+                    validate: gte=0
+                approverUserIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                    x-oapi-codegen-extra-tags:
+                      validate: uuid
+
+    SetMinApprovals:
+      type: object
+      required: [ value ]
+      properties:
+        value:
+          type: integer
+          minimum: 0
+          x-oapi-codegen-extra-tags:
+            validate: gte=0
 
     CreateUserRequest:
       type: object
@@ -876,6 +895,60 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /experimenters/{id}:
+    get:
+      tags:
+        - Experiments
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Experimenter'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /experimenters/{id}/min_approvals:
+    post:
+      tags:
+        - Experiments
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetMinApprovals'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /experiments/{id}:
     get:

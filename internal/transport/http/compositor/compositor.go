@@ -102,7 +102,21 @@ func (c *Compositor) PutUsersMe(ctx echo.Context) error {
 	return c.users.UpdateMe(ctx)
 }
 
-// Experiments
+// Experimenters and experiments
+
+func (c *Compositor) GetExperimentersId(ctx echo.Context, id types.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
+	return c.users.GetExperimenter(ctx, id)
+}
+
+func (c *Compositor) PostExperimentersIdMinApprovals(ctx echo.Context, id types.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
+	return c.experiments.SetMinApprovals(ctx, id)
+}
 
 func (c *Compositor) GetExperiments(ctx echo.Context, params v1.GetExperimentsParams) error {
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleApprover, models.UserRoleExperimenter, models.UserRoleViewer); err != nil {

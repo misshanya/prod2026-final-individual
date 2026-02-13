@@ -16,6 +16,7 @@ type service interface {
 	ListUsers(ctx context.Context, limit, offset int32) ([]*models.User, error)
 	UpdateUser(ctx context.Context, id uuid.UUID, email, password *string, role *models.UserRole, requesterRole models.UserRole) (*models.User, error)
 	DeleteUser(ctx context.Context, id uuid.UUID) error
+	GetExperimenter(ctx context.Context, id uuid.UUID) (*models.UserWithSettings, error)
 }
 
 type Handler struct {

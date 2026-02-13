@@ -11,6 +11,13 @@ SELECT coalesce(min_approvals, 1)::int
 FROM approval_settings
 WHERE user_id = $1;
 
+-- name: SetMinApprovalsRequired :exec
+INSERT INTO approval_settings (user_id, min_approvals)
+VALUES ($1, $2)
+ON CONFLICT (user_id)
+    DO UPDATE SET
+    min_approvals = EXCLUDED.min_approvals;
+
 -- name: AddApprovalVote :exec
 INSERT INTO experiment_approvals (experiment_id, approver_id)
 VALUES ($1, $2)
@@ -30,3 +37,7 @@ WHERE experiment_id = $1;
 INSERT INTO approver_assignments (experimenter_id, approver_id)
 VALUES ($1, $2)
 ON CONFLICT DO NOTHING;
+
+-- name: GetApprovers :many
+SELECT approver_id FROM approver_assignments
+WHERE experimenter_id = $1;
