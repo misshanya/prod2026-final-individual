@@ -16,7 +16,7 @@ type repo interface {
 	UpdateExperimentStatus(ctx context.Context, id uuid.UUID, status models.ExperimentStatus) (*models.Experiment, error)
 	DeleteExperiment(ctx context.Context, id uuid.UUID) error
 	IsApproverAssigned(ctx context.Context, approverId, ownerId uuid.UUID) (bool, error)
-	AddApprovalVote(ctx context.Context, id uuid.UUID, approverId uuid.UUID) (*models.ExperimentStatus, error)
+	AddApprovalVote(ctx context.Context, id uuid.UUID, approverId uuid.UUID, ownerId uuid.UUID) (*models.ExperimentStatus, error)
 	LogExperimentAction(ctx context.Context, experimentID uuid.UUID, userID uuid.UUID, action string, comment *string) error
 	AddApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error
 	SetMinApprovalsRequired(ctx context.Context, id uuid.UUID, minApprovals int) error
@@ -98,7 +98,7 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 			return nil, err
 		}
 
-		newStatus, err := s.repo.AddApprovalVote(ctx, exp.ID, callerID)
+		newStatus, err := s.repo.AddApprovalVote(ctx, exp.ID, callerID, exp.OwnerID)
 		if err != nil {
 			return nil, err
 		}
@@ -195,7 +195,7 @@ func (s *service) canApproveOrReject(ctx context.Context, userID uuid.UUID, role
 		return false, nil
 	}
 
-	return s.repo.IsApproverAssigned(ctx, ownerID, userID)
+	return s.repo.IsApproverAssigned(ctx, userID, ownerID)
 }
 
 func (s *service) DeleteExperiment(ctx context.Context, id uuid.UUID) error {

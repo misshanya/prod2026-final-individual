@@ -198,10 +198,18 @@ func (r *repo) DeleteExperiment(ctx context.Context, id uuid.UUID) error {
 }
 
 func (r *repo) IsApproverAssigned(ctx context.Context, approverId, ownerId uuid.UUID) (bool, error) {
-	return r.q.IsApproverAssigned(ctx, storage.IsApproverAssignedParams{
+	res, err := r.q.IsApproverAssigned(ctx, storage.IsApproverAssignedParams{
 		ApproverID: approverId,
 		OwnerID:    ownerId,
 	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return false, nil
+		}
+		return false, err
+	}
+
+	return res, nil
 }
 
 func (r *repo) SetMinApprovalsRequired(ctx context.Context, experimenterID uuid.UUID, minApprovals int) error {
@@ -236,7 +244,7 @@ func (r *repo) AddApprover(ctx context.Context, experimenterID, approverID uuid.
 	return nil
 }
 
-func (r *repo) AddApprovalVote(ctx context.Context, id uuid.UUID, approverId uuid.UUID) (*models.ExperimentStatus, error) {
+func (r *repo) AddApprovalVote(ctx context.Context, id uuid.UUID, approverId uuid.UUID, ownerId uuid.UUID) (*models.ExperimentStatus, error) {
 	// TODO: делать в одной транзакции
 
 	err := r.q.AddApprovalVote(ctx, storage.AddApprovalVoteParams{
@@ -252,7 +260,7 @@ func (r *repo) AddApprovalVote(ctx context.Context, id uuid.UUID, approverId uui
 		return nil, err
 	}
 
-	neededApprovals, err := r.GetMinApprovalsRequired(ctx, id)
+	neededApprovals, err := r.GetMinApprovalsRequired(ctx, ownerId)
 	if err != nil {
 		return nil, err
 	}
