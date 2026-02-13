@@ -37,3 +37,14 @@ type Experiment struct {
 	Traffic      int16
 	Variants     []Variant
 }
+
+type Action string
+
+const (
+	ActionSubmit  Action = "SUBMIT"
+	ActionApprove Action = "APPROVE"
+	ActionReject  Action = "REJECT"
+	ActionStart   Action = "START"
+	ActionPause   Action = "PAUSE"
+	ActionFinish  Action = "FINISH"
+)
