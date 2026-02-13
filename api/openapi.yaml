@@ -227,9 +227,33 @@ components:
         variants:
           type: array
           items:
-            $ref: '#/components/schemas/Variant'
+            $ref: '#/components/schemas/CreateVariantRequest'
           x-oapi-codegen-extra-tags:
             validate: required,dive
+
+    CreateVariantRequest:
+      type: object
+      required: [ name, value, weight ]
+      properties:
+        name:
+          type: string
+          example: "Treatment A"
+          x-oapi-codegen-extra-tags:
+            validate: required
+        value:
+          $ref: '#/components/schemas/FlagValue'
+          x-oapi-codegen-extra-tags:
+            validate: required
+        weight:
+          type: integer
+          description: "Вес варианта в процентах. Сумма весов всех вариантов должна быть равна traffic"
+          example: 50
+          minimum: 0
+          maximum: 100
+          x-oapi-codegen-extra-tags:
+            validate: required,gte=0,lte=100
+        isControl:
+          type: boolean
 
     UpdateExperimentRequest:
       type: object
