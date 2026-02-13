@@ -22,13 +22,19 @@ type repo interface {
 	SetMinApprovalsRequired(ctx context.Context, id uuid.UUID, minApprovals int) error
 }
 
-type service struct {
-	repo repo
+type userService interface {
+	GetUser(ctx context.Context, id uuid.UUID) (*models.User, error)
 }
 
-func New(repo repo) *service {
+type service struct {
+	repo        repo
+	userService userService
+}
+
+func New(repo repo, userService userService) *service {
 	return &service{
-		repo: repo,
+		repo:        repo,
+		userService: userService,
 	}
 }
 
@@ -49,6 +55,13 @@ func (s *service) UpdateExperiment(ctx context.Context, id uuid.UUID, flagKey, n
 }
 
 func (s *service) AddApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error {
+	u, err := s.userService.GetUser(ctx, approverID)
+	if err != nil {
+		return err
+	}
+	if u.Role != models.UserRoleApprover {
+		return errorz.ErrUserIsNotApprover
+	}
 	return s.repo.AddApprover(ctx, experimenterID, approverID)
 }
 

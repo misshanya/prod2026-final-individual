@@ -32,6 +32,12 @@ func (h *Handler) AddApprover(c echo.Context, experimenterID uuid.UUID) error {
 				Message: "User not found",
 			})
 		}
+		if errors.Is(err, errorz.ErrUserIsNotApprover) {
+			return c.JSON(http.StatusForbidden, &dto.HTTPStatus{
+				Code:    http.StatusForbidden,
+				Message: "User is not an approver",
+			})
+		}
 		slog.Default().Error("failed to add approver", "err", err)
 		return c.JSON(http.StatusInternalServerError, err)
 	}

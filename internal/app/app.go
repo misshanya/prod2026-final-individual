@@ -89,7 +89,7 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 	flagsHandler := flagshandler.New(flagsService)
 
 	experimentsRepo := experimentsrepo.New(a.dbPool)
-	experimentsService := experimentsservice.New(experimentsRepo)
+	experimentsService := experimentsservice.New(experimentsRepo, usersService)
 	experimentsHandler := experimentshandler.New(experimentsService)
 
 	readinessService := readiness.New(a.dbPool)
