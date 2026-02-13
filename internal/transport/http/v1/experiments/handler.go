@@ -16,6 +16,7 @@ type service interface {
 	CreateExperiment(ctx context.Context, flagKey, name string, traffic int16, variants []models.Variant, ownerId uuid.UUID) (*models.Experiment, error)
 	GetExperiment(ctx context.Context, id uuid.UUID) (*models.Experiment, error)
 	ListExperiments(ctx context.Context, flagKey *string, status *models.ExperimentStatus, limit, offset int32) ([]models.Experiment, error)
+	UpdateExperimentStatus(ctx context.Context, id uuid.UUID, callerRole models.UserRole, callerID uuid.UUID, action models.Action, comment *string) (*models.Experiment, error)
 }
 
 type Handler struct {
@@ -31,7 +32,7 @@ func toV1Experiment(e *models.Experiment) *v1.Experiment {
 	status := v1.ExperimentStatus(e.Status)
 	traffic := int(e.Traffic)
 	version := int(e.Version)
-	id := types.UUID(e.ID)
+	id := types.UUID(e.ExperimentID)
 
 	variants := make([]v1.Variant, len(e.Variants))
 	for i, v := range e.Variants {

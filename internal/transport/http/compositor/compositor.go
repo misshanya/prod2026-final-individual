@@ -133,9 +133,57 @@ func (c *Compositor) PatchExperimentsId(ctx echo.Context, id uuid.UUID) error {
 	return ctx.NoContent(http.StatusNotImplemented)
 }
 
-func (c *Compositor) PostExperimentsIdStatus(ctx echo.Context, id uuid.UUID) error {
+func (c *Compositor) PostExperimentsIdReview(ctx echo.Context, id types.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter); err != nil {
+		return err
+	}
+	return c.experiments.Review(ctx, id)
+}
+
+func (c *Compositor) PostExperimentsIdApprove(ctx echo.Context, id types.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleApprover); err != nil {
+		return err
+	}
+	return c.experiments.Approve(ctx, id)
+}
+
+func (c *Compositor) PostExperimentsIdReject(ctx echo.Context, id types.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleApprover); err != nil {
+		return err
+	}
+	return c.experiments.Reject(ctx, id)
+}
+
+func (c *Compositor) PostExperimentsIdStart(ctx echo.Context, id types.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter); err != nil {
+		return err
+	}
 	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
+	panic("implement me")
+}
+
+func (c *Compositor) PostExperimentsIdPause(ctx echo.Context, id types.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter); err != nil {
+		return err
+	}
+	//TODO implement me
+	panic("implement me")
+}
+
+func (c *Compositor) PostExperimentsIdStop(ctx echo.Context, id types.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter); err != nil {
+		return err
+	}
+	//TODO implement me
+	panic("implement me")
+}
+
+func (c *Compositor) PostExperimentsIdArchive(ctx echo.Context, id types.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
+	//TODO implement me
+	panic("implement me")
 }
 
 // Flags

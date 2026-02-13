@@ -1,0 +1,116 @@
+package experiments
+
+import (
+	"errors"
+	"log/slog"
+	"net/http"
+	"prod3-2026/internal/errorz"
+	"prod3-2026/internal/models"
+	"prod3-2026/internal/transport/http/dto"
+	"prod3-2026/internal/transport/http/mappers"
+	"prod3-2026/internal/transport/http/middleware"
+	v1 "prod3-2026/internal/transport/http/v1"
+
+	"github.com/google/uuid"
+	"github.com/labstack/echo/v4"
+)
+
+func (h *Handler) Review(c echo.Context, id uuid.UUID) error {
+	userIDStr := c.Get(middleware.ContextKeyUserID).(string)
+	userId, _ := uuid.Parse(userIDStr)
+	userRole := c.Get(middleware.ContextKeyRole).(string)
+
+	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionSubmit, nil)
+	if err != nil {
+		if errors.Is(err, errorz.ErrExperimentNotFound) {
+			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
+				Code:    http.StatusNotFound,
+				Message: "Experiment not found",
+			})
+		}
+		if errors.Is(err, errorz.ErrForbidden) {
+			return c.JSON(http.StatusForbidden, &dto.HTTPStatus{
+				Code:    http.StatusForbidden,
+				Message: "Forbidden",
+			})
+		}
+		slog.Default().Error("failed to send to review", "err", err.Error())
+		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
+			Code:    http.StatusInternalServerError,
+			Message: errorz.ErrInternalServerError.Error(),
+		})
+	}
+
+	resp := toV1Experiment(exp)
+	return c.JSON(http.StatusOK, &resp)
+}
+
+func (h *Handler) Approve(c echo.Context, id uuid.UUID) error {
+	userIDStr := c.Get(middleware.ContextKeyUserID).(string)
+	userId, _ := uuid.Parse(userIDStr)
+	userRole := c.Get(middleware.ContextKeyRole).(string)
+
+	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionApprove, nil)
+	if err != nil {
+		if errors.Is(err, errorz.ErrExperimentNotFound) {
+			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
+				Code:    http.StatusNotFound,
+				Message: "Experiment not found",
+			})
+		}
+		if errors.Is(err, errorz.ErrForbidden) {
+			return c.JSON(http.StatusForbidden, &dto.HTTPStatus{
+				Code:    http.StatusForbidden,
+				Message: "Forbidden",
+			})
+		}
+		slog.Default().Error("failed to approve exp", "err", err.Error())
+		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
+			Code:    http.StatusInternalServerError,
+			Message: errorz.ErrInternalServerError.Error(),
+		})
+	}
+
+	resp := toV1Experiment(exp)
+	return c.JSON(http.StatusOK, &resp)
+}
+
+func (h *Handler) Reject(c echo.Context, id uuid.UUID) error {
+	userIDStr := c.Get(middleware.ContextKeyUserID).(string)
+	userId, _ := uuid.Parse(userIDStr)
+	userRole := c.Get(middleware.ContextKeyRole).(string)
+
+	var req v1.RejectExperimentRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, err)
+	}
+	if err := h.validator.StructCtx(c.Request().Context(), &req); err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]any{
+			"errors": mappers.MapValidationErrors(err),
+		})
+	}
+
+	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionReject, req.Comment)
+	if err != nil {
+		if errors.Is(err, errorz.ErrExperimentNotFound) {
+			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
+				Code:    http.StatusNotFound,
+				Message: "Experiment not found",
+			})
+		}
+		if errors.Is(err, errorz.ErrForbidden) {
+			return c.JSON(http.StatusForbidden, &dto.HTTPStatus{
+				Code:    http.StatusForbidden,
+				Message: "Forbidden",
+			})
+		}
+		slog.Default().Error("failed to reject exp", "err", err.Error())
+		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
+			Code:    http.StatusInternalServerError,
+			Message: errorz.ErrInternalServerError.Error(),
+		})
+	}
+
+	resp := toV1Experiment(exp)
+	return c.JSON(http.StatusOK, &resp)
+}

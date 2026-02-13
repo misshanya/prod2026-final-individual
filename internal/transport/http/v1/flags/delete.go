@@ -10,8 +10,6 @@ import (
 )
 
 func (h *Handler) DeleteFlagsKey(c echo.Context, key string) error {
-	// key is string
-
 	err := h.service.DeleteFlag(c.Request().Context(), key)
 	if err != nil {
 		if errors.Is(err, errorz.ErrFlagNotFound) {

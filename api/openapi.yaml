@@ -32,6 +32,8 @@ components:
     UserRole:
       type: string
       enum: [ ADMIN, EXPERIMENTER, APPROVER, VIEWER ]
+      x-oapi-codegen-extra-tags:
+        validate: oneof=ADMIN APPROVER EXPERIMENTER VIEWER
 
     User:
       type: object
@@ -82,7 +84,7 @@ components:
         role:
           $ref: '#/components/schemas/UserRole'
           x-oapi-codegen-extra-tags:
-            validate: required
+            validate: required,dive,oneof=ADMIN EXPERIMENTER APPROVER VIEWER
 
     UpdateUserRequest:
       type: object
@@ -271,6 +273,15 @@ components:
             $ref: '#/components/schemas/Variant'
           x-oapi-codegen-extra-tags:
             validate: dive
+
+    RejectExperimentRequest:
+      type: object
+      description: "comment to rejection"
+      properties:
+        comment:
+          type: string
+          x-oapi-codegen-extra-tags:
+            validate: min=1
 
     DecideRequest:
       type: object
@@ -874,33 +885,40 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /experiments/{id}/status:
+  /experiments/{id}/review:
     post:
       tags:
         - Experiments
-      summary: Смена статуса (Review, Approve, Start, Stop)
-      description: |
-        Управляет стейт-машиной эксперимента.
-        Actions: SUBMIT_FOR_REVIEW, APPROVE, REJECT, START, PAUSE, STOP, ARCHIVE.
+      summary: Отправить на ревью
       parameters:
         - name: id
           in: path
           required: true
           schema: { type: string, format: uuid }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [ action ]
-              properties:
-                action:
-                  type: string
-                  enum: [ SUBMIT_FOR_REVIEW, APPROVE, REJECT, START, PAUSE, STOP, ARCHIVE ]
-                comment:
-                  type: string
-                  description: Обязательно при REJECT или STOP
+      responses:
+        '200':
+          description: Status changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Experiment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /experiments/{id}/approve:
+    post:
+      tags:
+        - Experiments
+      summary: Апрувнуть
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
       responses:
         '200':
           description: Status changed
@@ -913,11 +931,143 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Not allowed (e.g. not an approver)
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /experiments/{id}/reject:
+    post:
+      tags:
+        - Experiments
+      summary: Реджектнуть
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectExperimentRequest'
+      responses:
+        '200':
+          description: Status changed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/Experiment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /experiments/{id}/start:
+    post:
+      tags:
+        - Experiments
+      summary: Стартануть
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Status changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Experiment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /experiments/{id}/pause:
+    post:
+      tags:
+        - Experiments
+      summary: Поставить на паузу
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Status changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Experiment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /experiments/{id}/stop:
+    post:
+      tags:
+        - Experiments
+      summary: Остановить (финишировать)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Status changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Experiment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /experiments/{id}/archive:
+    post:
+      tags:
+        - Experiments
+      summary: Архивировать
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Status changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Experiment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
