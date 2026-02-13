@@ -283,6 +283,15 @@ components:
           x-oapi-codegen-extra-tags:
             validate: min=1
 
+    AddApproverRequest:
+      type: object
+      required: [approverId]
+      description: "approver adding"
+      properties:
+        approverId:
+          type: string
+          format: uuid
+
     DecideRequest:
       type: object
       required: [ subjectKey, flags ]
@@ -837,6 +846,36 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+
+  /experiments/approvers/{experimenterId}:
+    post:
+      tags:
+        - Experiments
+      parameters:
+        - name: experimenterId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddApproverRequest'
+      responses:
+        '201':
+          description: created
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 
   /experiments/{id}:
     get:

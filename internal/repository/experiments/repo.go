@@ -208,6 +208,20 @@ func (r *repo) GetMinApprovalsRequired(ctx context.Context, id uuid.UUID) (int32
 	return r.q.GetMinApprovalsRequired(ctx, id)
 }
 
+func (r *repo) AddApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error {
+	err := r.q.AddApprover(ctx, storage.AddApproverParams{
+		ExperimenterID: experimenterID,
+		ApproverID:     approverID,
+	})
+	if err != nil {
+		if dberrors.IsForeignKeyViolation(err) {
+			return errorz.ErrUserNotFound
+		}
+		return err
+	}
+	return nil
+}
+
 func (r *repo) AddApprovalVote(ctx context.Context, id uuid.UUID, approverId uuid.UUID) (*models.ExperimentStatus, error) {
 	// TODO: делать в одной транзакции
 

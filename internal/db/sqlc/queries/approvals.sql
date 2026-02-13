@@ -25,3 +25,8 @@ WHERE experiment_id = $1;
 -- сброс голосов для повтороного ревью
 DELETE FROM experiment_approvals
 WHERE experiment_id = $1;
+
+-- name: AddApprover :exec
+INSERT INTO approver_assignments (experimenter_id, approver_id)
+VALUES ($1, $2)
+ON CONFLICT DO NOTHING;

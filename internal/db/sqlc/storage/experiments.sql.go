@@ -166,27 +166,6 @@ func (q *Queries) DeleteExperiment(ctx context.Context, id uuid.UUID) (int64, er
 	return result.RowsAffected(), nil
 }
 
-const getExperiment = `-- name: GetExperiment :one
-SELECT id, experiment_id, flag_key, owner_id, name, status, version, traffic FROM experiments
-WHERE id = $1 LIMIT 1
-`
-
-func (q *Queries) GetExperiment(ctx context.Context, id uuid.UUID) (Experiment, error) {
-	row := q.db.QueryRow(ctx, getExperiment, id)
-	var i Experiment
-	err := row.Scan(
-		&i.ID,
-		&i.ExperimentID,
-		&i.FlagKey,
-		&i.OwnerID,
-		&i.Name,
-		&i.Status,
-		&i.Version,
-		&i.Traffic,
-	)
-	return i, err
-}
-
 const getExperimentVariants = `-- name: GetExperimentVariants :many
 SELECT id, experiment_id, name, value, weight, is_control FROM experiment_variants
 WHERE experiment_id = $1

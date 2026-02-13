@@ -27,6 +27,22 @@ func (q *Queries) AddApprovalVote(ctx context.Context, arg AddApprovalVoteParams
 	return err
 }
 
+const addApprover = `-- name: AddApprover :exec
+INSERT INTO approver_assignments (experimenter_id, approver_id)
+VALUES ($1, $2)
+ON CONFLICT DO NOTHING
+`
+
+type AddApproverParams struct {
+	ExperimenterID uuid.UUID
+	ApproverID     uuid.UUID
+}
+
+func (q *Queries) AddApprover(ctx context.Context, arg AddApproverParams) error {
+	_, err := q.db.Exec(ctx, addApprover, arg.ExperimenterID, arg.ApproverID)
+	return err
+}
+
 const countApprovals = `-- name: CountApprovals :one
 SELECT count(*)::int
 FROM experiment_approvals

@@ -18,6 +18,7 @@ type repo interface {
 	IsApproverAssigned(ctx context.Context, approverId, ownerId uuid.UUID) (bool, error)
 	AddApprovalVote(ctx context.Context, id uuid.UUID, approverId uuid.UUID) (*models.ExperimentStatus, error)
 	LogExperimentAction(ctx context.Context, experimentID uuid.UUID, userID uuid.UUID, action string, comment *string) error
+	AddApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error
 }
 
 type service struct {
@@ -44,6 +45,10 @@ func (s *service) ListExperiments(ctx context.Context, flagKey *string, status *
 
 func (s *service) UpdateExperiment(ctx context.Context, id uuid.UUID, flagKey, name *string, traffic *int16, variants []models.Variant) (*models.Experiment, error) {
 	return s.repo.CreateNewVersion(ctx, id, flagKey, name, traffic, variants)
+}
+
+func (s *service) AddApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error {
+	return s.repo.AddApprover(ctx, experimenterID, approverID)
 }
 
 func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, callerRole models.UserRole, callerID uuid.UUID, action models.Action, comment *string) (*models.Experiment, error) {

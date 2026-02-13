@@ -133,6 +133,13 @@ func (c *Compositor) PatchExperimentsId(ctx echo.Context, id uuid.UUID) error {
 	return ctx.NoContent(http.StatusNotImplemented)
 }
 
+func (c *Compositor) PostExperimentsApproversExperimenterId(ctx echo.Context, experimenterId uuid.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
+	return c.experiments.AddApprover(ctx, experimenterId)
+}
+
 func (c *Compositor) PostExperimentsIdReview(ctx echo.Context, id types.UUID) error {
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter); err != nil {
 		return err

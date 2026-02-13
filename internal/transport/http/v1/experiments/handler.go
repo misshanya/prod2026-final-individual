@@ -17,6 +17,7 @@ type service interface {
 	GetExperiment(ctx context.Context, id uuid.UUID) (*models.Experiment, error)
 	ListExperiments(ctx context.Context, flagKey *string, status *models.ExperimentStatus, limit, offset int32) ([]models.Experiment, error)
 	UpdateExperimentStatus(ctx context.Context, id uuid.UUID, callerRole models.UserRole, callerID uuid.UUID, action models.Action, comment *string) (*models.Experiment, error)
+	AddApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error
 }
 
 type Handler struct {
