@@ -241,12 +241,25 @@ func (q *Queries) GetLatestExperimentVersion(ctx context.Context, experimentID u
 }
 
 const listExperiments = `-- name: ListExperiments :many
-SELECT DISTINCT ON (experiment_id) id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting FROM experiments
-WHERE 
-    ($3::TEXT IS NULL OR flag_key = $3) AND
-    ($4::TEXT IS NULL OR status = $4)
-ORDER BY experiment_id, version DESC
-LIMIT $1 OFFSET $2
+WITH latest_experiments AS (
+    SELECT DISTINCT ON (experiment_id) id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting FROM experiments
+    WHERE
+        ($3::TEXT IS NULL OR flag_key = $3) AND
+        ($4::TEXT IS NULL OR status = $4)
+    ORDER BY experiment_id, version DESC
+    LIMIT $1 OFFSET $2
+)
+SELECT
+    le.id, le.experiment_id, le.flag_key, le.owner_id, le.name, le.status, le.version, le.traffic, le.targeting,
+    coalesce(
+        (
+            SELECT jsonb_agg(v.*)
+            FROM experiment_variants v
+            WHERE v.experiment_id = le.id
+        ),
+        '[]'::jsonb
+    )::jsonb AS variants
+FROM latest_experiments le
 `
 
 type ListExperimentsParams struct {
@@ -256,7 +269,20 @@ type ListExperimentsParams struct {
 	Status  pgtype.Text
 }
 
-func (q *Queries) ListExperiments(ctx context.Context, arg ListExperimentsParams) ([]Experiment, error) {
+type ListExperimentsRow struct {
+	ID           uuid.UUID
+	ExperimentID uuid.UUID
+	FlagKey      string
+	OwnerID      uuid.UUID
+	Name         string
+	Status       string
+	Version      int32
+	Traffic      int16
+	Targeting    pgtype.Text
+	Variants     []byte
+}
+
+func (q *Queries) ListExperiments(ctx context.Context, arg ListExperimentsParams) ([]ListExperimentsRow, error) {
 	rows, err := q.db.Query(ctx, listExperiments,
 		arg.Limit,
 		arg.Offset,
@@ -267,9 +293,9 @@ func (q *Queries) ListExperiments(ctx context.Context, arg ListExperimentsParams
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Experiment
+	var items []ListExperimentsRow
 	for rows.Next() {
-		var i Experiment
+		var i ListExperimentsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.ExperimentID,
@@ -280,6 +306,7 @@ func (q *Queries) ListExperiments(ctx context.Context, arg ListExperimentsParams
 			&i.Version,
 			&i.Traffic,
 			&i.Targeting,
+			&i.Variants,
 		); err != nil {
 			return nil, err
 		}

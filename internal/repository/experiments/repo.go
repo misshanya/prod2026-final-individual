@@ -2,6 +2,7 @@ package experiments
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"prod3-2026/internal/db/sqlc/storage"
@@ -108,6 +109,14 @@ func (r *Repo) GetExperiment(ctx context.Context, id uuid.UUID) (*models.Experim
 	return expModel, nil
 }
 
+type VariantFromJSON struct {
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	Value     string    `json:"value"`
+	Weight    int16     `json:"weight"`
+	IsControl bool      `json:"is_control"`
+}
+
 func (r *Repo) ListExperiments(ctx context.Context, flagKey *string, status *models.ExperimentStatus, limit, offset int32) ([]models.Experiment, error) {
 	arg := storage.ListExperimentsParams{
 		Limit:  limit,
@@ -120,14 +129,39 @@ func (r *Repo) ListExperiments(ctx context.Context, flagKey *string, status *mod
 		arg.Status = pgtype.Text{String: string(*status), Valid: true}
 	}
 
-	exps, err := r.q.ListExperiments(ctx, arg)
+	rows, err := r.q.ListExperiments(ctx, arg)
 	if err != nil {
 		return nil, err
 	}
 
-	result := make([]models.Experiment, len(exps))
-	for i, exp := range exps {
-		result[i] = *toModelExperiment(exp, nil)
+	result := make([]models.Experiment, len(rows))
+	for i, row := range rows {
+		var variants []VariantFromJSON
+		if err := json.Unmarshal(row.Variants, &variants); err != nil {
+			return nil, err
+		}
+		vars := make([]models.Variant, len(variants))
+		for j, v := range variants {
+			vars[j] = models.Variant{
+				ID:           v.ID,
+				ExperimentID: row.ID,
+				Name:         v.Name,
+				Value:        v.Value,
+				Weight:       v.Weight,
+				IsControl:    v.IsControl,
+			}
+		}
+		result[i] = models.Experiment{
+			ID:           row.ID,
+			ExperimentID: row.ExperimentID,
+			FlagKey:      row.FlagKey,
+			OwnerID:      row.OwnerID,
+			Name:         row.Name,
+			Status:       models.ExperimentStatus(row.Status),
+			Version:      row.Version,
+			Traffic:      row.Traffic,
+			Variants:     vars,
+		}
 	}
 	return result, nil
 }

@@ -25,17 +25,19 @@ WITH latest_experiments AS (
         (sqlc.narg('flag_key')::TEXT IS NULL OR flag_key = sqlc.narg('flag_key')) AND
         (sqlc.narg('status')::TEXT IS NULL OR status = sqlc.narg('status'))
     ORDER BY experiment_id, version DESC
-    LIMIT $1 OFFSET $2;
+    LIMIT $1 OFFSET $2
 )
 SELECT
     le.*,
     coalesce(
         (
-            SELECT json_agg(v.*)
-            FROM experiments_variants v
+            SELECT jsonb_agg(v.*)
+            FROM experiment_variants v
             WHERE v.experiment_id = le.id
-        )
-    )
+        ),
+        '[]'::jsonb
+    )::jsonb AS variants
+FROM latest_experiments le;
 
 -- name: CreateNewVersion :one
 INSERT INTO experiments (
