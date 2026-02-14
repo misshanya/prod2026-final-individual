@@ -3,7 +3,8 @@ INSERT INTO exposures (
     decision_id, subject_key, experiment_id, variant_id, metadata
 ) VALUES (
     $1, $2, $3, $4, $5
-);
+)
+ON CONFLICT DO NOTHING;
 
 -- name: CreateCustomEventType :one
 INSERT INTO event_types (
@@ -26,4 +27,5 @@ INSERT INTO custom_events (
     id, event_name, decision_id, subject_key, metadata
 ) VALUES (
     $1, $2, $3, $4, $5
-);
+)
+ON CONFLICT DO NOTHING;

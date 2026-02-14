@@ -91,6 +91,7 @@ INSERT INTO custom_events (
 ) VALUES (
     $1, $2, $3, $4, $5
 )
+ON CONFLICT DO NOTHING
 `
 
 type SendCustomEventParams struct {
@@ -118,6 +119,7 @@ INSERT INTO exposures (
 ) VALUES (
     $1, $2, $3, $4, $5
 )
+ON CONFLICT DO NOTHING
 `
 
 type SendExposureEventParams struct {

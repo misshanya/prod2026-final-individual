@@ -11,7 +11,7 @@ type CustomEvent struct {
 	EventName  string
 	DecisionID uuid.UUID
 	SubjectKey string
-	Metadata   map[string]any
+	Metadata   *map[string]any
 	Timestamp  time.Time
 }
 

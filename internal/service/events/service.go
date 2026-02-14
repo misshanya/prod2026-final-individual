@@ -7,6 +7,7 @@ import (
 
 type repo interface {
 	SendExposureEvent(ctx context.Context, event models.ExposureEvent) error
+	SendCustomEvent(ctx context.Context, event models.CustomEvent) error
 	CreateNewType(ctx context.Context, t models.EventType) (*models.EventType, error)
 	ListEventTypes(ctx context.Context, limit, offset int32) ([]*models.EventType, error)
 	DeleteEventType(ctx context.Context, name string) error

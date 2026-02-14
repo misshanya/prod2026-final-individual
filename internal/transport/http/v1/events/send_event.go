@@ -1,6 +1,7 @@
 package events
 
 import (
+	"errors"
 	"net/http"
 	"prod3-2026/internal/errorz"
 	"prod3-2026/internal/models"
@@ -15,11 +16,11 @@ func (h *Handler) SendEvent(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, err)
 	}
 
-	var errors []v1.EventBatchError
+	var errs []v1.EventBatchError
 	for _, e := range req.Events {
 		if err := h.validator.StructCtx(c.Request().Context(), &e); err != nil {
 			// собираем валидационную ошибку
-			errors = append(errors, v1.EventBatchError{
+			errs = append(errs, v1.EventBatchError{
 				DecisionId: e.DecisionId,
 				Name:       e.EventName,
 				Message:    err.Error(),
@@ -39,7 +40,7 @@ func (h *Handler) SendEvent(c echo.Context) error {
 			err := h.service.SendExposureEvent(c.Request().Context(), event)
 			if err != nil {
 				// тут чисто internal server error
-				errors = append(errors, v1.EventBatchError{
+				errs = append(errs, v1.EventBatchError{
 					DecisionId: e.DecisionId,
 					Name:       e.EventName,
 					Message:    errorz.ErrInternalServerError.Error(),
@@ -47,11 +48,44 @@ func (h *Handler) SendEvent(c echo.Context) error {
 			}
 			continue
 		}
+
+		if e.Id == nil {
+			errs = append(errs, v1.EventBatchError{
+				DecisionId: e.DecisionId,
+				Name:       e.EventName,
+				Message:    "id is required if custom event",
+			})
+			continue
+		}
+		event := models.CustomEvent{
+			ID:         *e.Id,
+			EventName:  e.EventName,
+			DecisionID: e.DecisionId,
+			SubjectKey: e.SubjectKey,
+			Metadata:   e.Metadata,
+		}
+		err := h.service.SendCustomEvent(c.Request().Context(), event)
+		if err != nil {
+			if errors.Is(err, errorz.ErrUnknownEventType) {
+				errs = append(errs, v1.EventBatchError{
+					DecisionId: e.DecisionId,
+					Name:       e.EventName,
+					Message:    err.Error(),
+				})
+				continue
+			}
+			errs = append(errs, v1.EventBatchError{
+				DecisionId: e.DecisionId,
+				Name:       e.EventName,
+				Message:    errorz.ErrInternalServerError.Error(),
+			})
+			continue
+		}
 	}
 
-	if len(errors) > 0 {
+	if len(errs) > 0 {
 		resp := v1.EventBatchResponse{
-			Errors: &errors,
+			Errors: &errs,
 		}
 		return c.JSON(http.StatusMultiStatus, resp)
 	}

@@ -16,8 +16,11 @@ func (r *repo) SendCustomEvent(ctx context.Context, event models.CustomEvent) er
 		DecisionID: event.DecisionID,
 		SubjectKey: event.SubjectKey,
 	}
-	metadata, _ := json.Marshal(event.Metadata)
-	params.Metadata = metadata
+
+	if event.Metadata != nil {
+		metadata, _ := json.Marshal(event.Metadata)
+		params.Metadata = metadata
+	}
 
 	err := r.q.SendCustomEvent(ctx, params)
 	if err != nil {
