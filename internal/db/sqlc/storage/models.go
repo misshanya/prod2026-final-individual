@@ -32,7 +32,7 @@ type EventType struct {
 	ID          uuid.UUID
 	Name        string
 	Description pgtype.Text
-	IsActive    pgtype.Bool
+	IsActive    bool
 	CreatedAt   pgtype.Timestamptz
 }
 

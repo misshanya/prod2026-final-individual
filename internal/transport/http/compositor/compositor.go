@@ -258,3 +258,24 @@ func (c *Compositor) PostDecide(ctx echo.Context) error {
 func (c *Compositor) PostEvents(ctx echo.Context) error {
 	return c.events.SendEvent(ctx)
 }
+
+func (c *Compositor) PostEventsTypes(ctx echo.Context) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
+	return c.events.CreateNewType(ctx)
+}
+
+func (c *Compositor) GetEventsTypes(ctx echo.Context, params v1.GetEventsTypesParams) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleViewer); err != nil {
+		return err
+	}
+	return c.events.ListTypes(ctx, params)
+}
+
+func (c *Compositor) DeleteEventTypesName(ctx echo.Context, name string) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
+	return c.events.DeleteType(ctx, name)
+}

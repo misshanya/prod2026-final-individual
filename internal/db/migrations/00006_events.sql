@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS event_types (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT UNIQUE NOT NULL, -- что-то в духе button_clicked
     description TEXT,
-    is_active BOOLEAN DEFAULT true,
+    is_active BOOLEAN NOT NULL DEFAULT true,
     created_at TIMESTAMPTZ DEFAULT now()
 );
 

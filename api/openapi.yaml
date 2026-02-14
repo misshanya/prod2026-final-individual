@@ -477,6 +477,48 @@ components:
           items:
             $ref: '#/components/schemas/EventBatchError'
 
+    EventTypeCreateRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          description: название события
+          example: button_clicked
+        description:
+          type: string
+          description: описание события
+
+    EventType:
+      type: object
+      required:
+        - id
+        - name
+        - is_active
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: название события
+          example: button_clicked
+        description:
+          type: string
+          description: описание события
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    EventTypeList:
+      type: array
+      items:
+        $ref: '#/components/schemas/EventType'
+
     ExperimentReport:
       type: object
       properties:
@@ -549,6 +591,8 @@ tags:
     description: Experiment Lifecycle (Create, Review, Start, Stop)
   - name: Runtime
     description: High-performance client endpoints (Decide, Events)
+  - name: Events
+    description: events management (CRD)
   - name: Analytics
     description: Reports and Metrics
 
@@ -1341,6 +1385,87 @@ paths:
                 $ref: '#/components/schemas/EventBatchResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
+
+  /events/types:
+    post:
+      tags:
+        - Events
+      summary: Создать новый кастомный тип события
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventTypeCreateRequest'
+      responses:
+        '201':
+          description: создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventType'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      tags:
+        - Events
+      summary: Получение кастомных типов
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventTypeList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /event/types/{name}:
+    delete:
+      tags:
+        - Events
+      summary: удалить тип
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204':
+          description: удален
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /reports/{experimentId}:
     get:

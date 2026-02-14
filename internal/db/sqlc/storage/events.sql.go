@@ -39,6 +39,52 @@ func (q *Queries) CreateCustomEventType(ctx context.Context, arg CreateCustomEve
 	return i, err
 }
 
+const deleteEventType = `-- name: DeleteEventType :exec
+DELETE FROM event_types
+WHERE name = $1
+`
+
+func (q *Queries) DeleteEventType(ctx context.Context, name string) error {
+	_, err := q.db.Exec(ctx, deleteEventType, name)
+	return err
+}
+
+const listCustomEventTypes = `-- name: ListCustomEventTypes :many
+SELECT id, name, description, is_active, created_at FROM event_types
+LIMIT $1 OFFSET $2
+`
+
+type ListCustomEventTypesParams struct {
+	Limit  int32
+	Offset int32
+}
+
+func (q *Queries) ListCustomEventTypes(ctx context.Context, arg ListCustomEventTypesParams) ([]EventType, error) {
+	rows, err := q.db.Query(ctx, listCustomEventTypes, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []EventType
+	for rows.Next() {
+		var i EventType
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Description,
+			&i.IsActive,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const sendCustomEvent = `-- name: SendCustomEvent :exec
 INSERT INTO custom_events (
     id, event_name, decision_id, subject_key, metadata

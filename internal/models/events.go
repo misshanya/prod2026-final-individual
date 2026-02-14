@@ -27,7 +27,7 @@ type ExposureEvent struct {
 type EventType struct {
 	ID          uuid.UUID
 	Name        string // например button_clicked
-	Description string
+	Description *string
 	IsActive    bool
 	CreatedAt   time.Time
 }
