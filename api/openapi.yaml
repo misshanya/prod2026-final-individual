@@ -883,12 +883,12 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
-  /experiments/approvers/{experimenterId}:
+  /experimenters/{id}/approvers:
     post:
       tags:
         - Experiments
       parameters:
-        - name: experimenterId
+        - name: id
           in: path
           required: true
           schema:

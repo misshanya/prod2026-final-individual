@@ -148,11 +148,11 @@ func (c *Compositor) PatchExperimentsId(ctx echo.Context, id uuid.UUID) error {
 	return c.experiments.Update(ctx, id)
 }
 
-func (c *Compositor) PostExperimentsApproversExperimenterId(ctx echo.Context, experimenterId uuid.UUID) error {
+func (c *Compositor) PostExperimentersIdApprovers(ctx echo.Context, id uuid.UUID) error {
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
 		return err
 	}
-	return c.experiments.AddApprover(ctx, experimenterId)
+	return c.experiments.AddApprover(ctx, id)
 }
 
 func (c *Compositor) PostExperimentsIdReview(ctx echo.Context, id types.UUID) error {
