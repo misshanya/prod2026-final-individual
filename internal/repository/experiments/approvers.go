@@ -111,3 +111,10 @@ func (r *Repo) AddApprovalVote(ctx context.Context, id uuid.UUID, approverId uui
 func (r *Repo) ResetApprovals(ctx context.Context, id uuid.UUID) error {
 	return r.q.ResetApprovals(ctx, id)
 }
+
+func (r *Repo) RemoveApprover(ctx context.Context, experimenterId, approverId uuid.UUID) error {
+	return r.q.RemoveApprover(ctx, storage.RemoveApproverParams{
+		ExperimenterID: experimenterId,
+		ApproverID:     approverId,
+	})
+}

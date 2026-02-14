@@ -20,6 +20,7 @@ type repo interface {
 	LogExperimentAction(ctx context.Context, experimentID uuid.UUID, userID uuid.UUID, action string, comment *string) error
 	AddApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error
 	SetMinApprovalsRequired(ctx context.Context, id uuid.UUID, minApprovals int) error
+	RemoveApprover(ctx context.Context, experimenterId, approverId uuid.UUID) error
 }
 
 type userService interface {
@@ -241,4 +242,8 @@ func (s *service) canApproveOrReject(ctx context.Context, userID uuid.UUID, role
 
 func (s *service) DeleteExperiment(ctx context.Context, id uuid.UUID) error {
 	return s.repo.DeleteExperiment(ctx, id)
+}
+
+func (s *service) RemoveApprover(ctx context.Context, experimenterId, approverId uuid.UUID) error {
+	return s.repo.RemoveApprover(ctx, experimenterId, approverId)
 }

@@ -115,6 +115,22 @@ func (q *Queries) IsApproverAssigned(ctx context.Context, arg IsApproverAssigned
 	return exists, err
 }
 
+const removeApprover = `-- name: RemoveApprover :exec
+DELETE FROM approver_assignments
+WHERE experimenter_id = $1::uuid
+AND approver_id = $2::uuid
+`
+
+type RemoveApproverParams struct {
+	ExperimenterID uuid.UUID
+	ApproverID     uuid.UUID
+}
+
+func (q *Queries) RemoveApprover(ctx context.Context, arg RemoveApproverParams) error {
+	_, err := q.db.Exec(ctx, removeApprover, arg.ExperimenterID, arg.ApproverID)
+	return err
+}
+
 const resetApprovals = `-- name: ResetApprovals :exec
 DELETE FROM experiment_approvals
 WHERE experiment_id = $1

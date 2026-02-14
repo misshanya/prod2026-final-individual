@@ -38,6 +38,11 @@ INSERT INTO approver_assignments (experimenter_id, approver_id)
 VALUES ($1, $2)
 ON CONFLICT DO NOTHING;
 
+-- name: RemoveApprover :exec
+DELETE FROM approver_assignments
+WHERE experimenter_id = @experimenter_id::uuid
+AND approver_id = @approver_id::uuid;
+
 -- name: GetApprovers :many
 SELECT approver_id FROM approver_assignments
 WHERE experimenter_id = $1;

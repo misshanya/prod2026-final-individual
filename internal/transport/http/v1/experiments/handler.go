@@ -20,6 +20,7 @@ type service interface {
 	AddApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error
 	SetMinApprovalsRequired(ctx context.Context, id uuid.UUID, minApprovals int) error
 	UpdateExperiment(ctx context.Context, id uuid.UUID, name *string, traffic *int16, variants *[]models.Variant, callerId uuid.UUID, callerRole models.UserRole) (*models.Experiment, error)
+	RemoveApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error
 }
 
 type Handler struct {

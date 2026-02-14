@@ -45,6 +45,28 @@ func (h *Handler) AddApprover(c echo.Context, experimenterID uuid.UUID) error {
 	return c.NoContent(http.StatusCreated)
 }
 
+func (h *Handler) RemoveApprover(c echo.Context, experimenterID, approverId uuid.UUID) error {
+	err := h.service.RemoveApprover(c.Request().Context(), experimenterID, approverId)
+	if err != nil {
+		if errors.Is(err, errorz.ErrUserNotFound) {
+			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
+				Code:    http.StatusNotFound,
+				Message: "User not found",
+			})
+		}
+		if errors.Is(err, errorz.ErrUserIsNotApprover) {
+			return c.JSON(http.StatusForbidden, &dto.HTTPStatus{
+				Code:    http.StatusForbidden,
+				Message: "User is not an approver",
+			})
+		}
+		slog.Default().Error("failed to add approver", "err", err)
+		return c.JSON(http.StatusInternalServerError, err)
+	}
+
+	return c.NoContent(http.StatusNoContent)
+}
+
 func (h *Handler) SetMinApprovals(c echo.Context, id uuid.UUID) error {
 	var req v1.SetMinApprovals
 	if err := c.Bind(&req); err != nil {

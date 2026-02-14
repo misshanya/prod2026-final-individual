@@ -155,6 +155,13 @@ func (c *Compositor) PostExperimentersIdApprovers(ctx echo.Context, id uuid.UUID
 	return c.experiments.AddApprover(ctx, id)
 }
 
+func (c *Compositor) DeleteExperimentersIdApproversApproverId(ctx echo.Context, id, approverId uuid.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
+	return c.experiments.RemoveApprover(ctx, id, approverId)
+}
+
 func (c *Compositor) PostExperimentsIdReview(ctx echo.Context, id types.UUID) error {
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter); err != nil {
 		return err
