@@ -2,6 +2,7 @@ package engine
 
 import (
 	"prod3-2026/internal/errorz"
+	"prod3-2026/internal/models"
 	"sync"
 
 	"github.com/expr-lang/expr"
@@ -24,7 +25,7 @@ func New(repo expRepo) *Engine {
 	}
 }
 
-func (e *Engine) Resolve(userKey string, flagKey string, attributes *map[string]any) (value string, variantId uuid.UUID, variantName string, expID *uuid.UUID, err error) {
+func (e *Engine) Resolve(userKey string, flagKey string, attributes *map[string]any) (value string, datatype *models.FlagDataType, variantId uuid.UUID, variantName string, expID *uuid.UUID, err error) {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
 
@@ -32,10 +33,11 @@ func (e *Engine) Resolve(userKey string, flagKey string, attributes *map[string]
 
 	flag, ok := cfg.Flags[flagKey]
 	if !ok {
-		return "", uuid.Nil, "", nil, errorz.ErrFlagNotFound
+		return "", nil, uuid.Nil, "", nil, errorz.ErrFlagNotFound
 	}
 
 	value = flag.DefaultValue
+	dt := flag.DataType
 
 	for _, exp := range flag.Experiments {
 		if exp.Targeting != nil {
@@ -58,10 +60,10 @@ func (e *Engine) Resolve(userKey string, flagKey string, attributes *map[string]
 
 		for _, variant := range exp.Variants {
 			if bucket < variant.BucketEnd {
-				return variant.Value, variant.ID, variant.Name, &exp.ID, nil
+				return variant.Value, &dt, variant.ID, variant.Name, &exp.ID, nil
 			}
 		}
 	}
 
-	return value, uuid.Nil, "", nil, nil
+	return value, &dt, uuid.Nil, "", nil, nil
 }

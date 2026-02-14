@@ -39,7 +39,7 @@ func (h *Handler) Decide(c echo.Context) error {
 	var errs []v1.DecisionError
 
 	for _, flagKey := range req.Flags {
-		value, variantId, variantName, expID, err := h.engine.Resolve(req.SubjectKey, flagKey, req.SubjectAttributes)
+		value, datatype, variantId, variantName, expID, err := h.engine.Resolve(req.SubjectKey, flagKey, req.SubjectAttributes)
 		if err != nil {
 			errs = append(errs, v1.DecisionError{
 				Flag:    flagKey,
@@ -48,9 +48,10 @@ func (h *Handler) Decide(c echo.Context) error {
 			continue
 		}
 		decisionID := uuid.New()
+		fv, _ := mappers.ToFlagValue(value, *datatype)
 		decision := v1.Decision{
 			DecisionId: decisionID,
-			Value:      parseValue(value),
+			Value:      fv,
 		}
 		if expID != nil {
 			idStr := expID.String()
@@ -73,9 +74,4 @@ func (h *Handler) Decide(c echo.Context) error {
 	}
 
 	return c.JSON(http.StatusOK, resp)
-}
-
-func parseValue(v string) v1.FlagValue {
-	fv, _ := mappers.ToFlagValue(v, "string") // TODO: не считать все строкой
-	return fv
 }

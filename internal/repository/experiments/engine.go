@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"prod3-2026/internal/dsl"
 	"prod3-2026/internal/engine"
+	"prod3-2026/internal/models"
 
 	"github.com/expr-lang/expr"
 	"github.com/google/uuid"
@@ -87,6 +88,7 @@ func (r *Repo) BuildEngineConfig(ctx context.Context) (*engine.Configuration, er
 	for _, f := range dbFlags {
 		finalConfig.Flags[f.ID] = engine.FlagConfig{
 			DefaultValue: f.DefaultValue,
+			DataType:     models.FlagDataType(f.Datatype),
 			Experiments:  expsByFlag[f.ID],
 		}
 	}

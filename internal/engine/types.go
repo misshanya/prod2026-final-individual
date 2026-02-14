@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"prod3-2026/internal/models"
+
 	"github.com/expr-lang/expr/vm"
 	"github.com/google/uuid"
 )
@@ -11,6 +13,7 @@ type Configuration struct {
 
 type FlagConfig struct {
 	DefaultValue string
+	DataType     models.FlagDataType
 	Experiments  []ExperimentConfig
 }
 
