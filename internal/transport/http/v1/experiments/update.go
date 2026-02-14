@@ -49,7 +49,6 @@ func (h *Handler) Update(c echo.Context, id uuid.UUID) error {
 			weightSum += v.Weight
 		}
 
-		// TODO: делать проверку потом также и при сохранении потому что трафик может быть не передан
 		if req.Traffic != nil {
 			if weightSum != *req.Traffic {
 				return c.JSON(http.StatusBadRequest, &dto.HTTPStatus{

@@ -116,6 +116,16 @@ func (s *service) UpdateExperiment(ctx context.Context, id uuid.UUID, name *stri
 		return nil, errorz.ErrForbidden
 	}
 
+	if traffic == nil && variants != nil {
+		var weightSum int
+		for _, variant := range *variants {
+			weightSum += int(variant.Weight)
+		}
+		if weightSum != int(exp.Traffic) {
+			return nil, errorz.ErrInvalidWeightSum
+		}
+	}
+
 	return s.repo.CreateNewVersion(ctx, id, name, traffic, targeting, variants)
 }
 

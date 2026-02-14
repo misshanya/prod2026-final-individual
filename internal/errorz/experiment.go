@@ -8,4 +8,5 @@ var (
 	ErrUnsupportedAction  = errors.New("unsupported action")
 	ErrInvalidTargeting   = errors.New("invalid targeting")
 	ErrInvalidValueType   = errors.New("invalid value type")
+	ErrInvalidWeightSum   = errors.New("invalid weight sum")
 )
