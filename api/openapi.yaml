@@ -348,6 +348,10 @@ components:
           type: object
           additionalProperties:
             $ref: '#/components/schemas/Decision'
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/DecisionError'
 
     Decision:
       type: object
@@ -368,6 +372,15 @@ components:
         variantId:
           type: string
         variant:
+          type: string
+
+    DecisionError:
+      type: object
+      required: [ flag, message ]
+      properties:
+        flag:
+          type: string
+        message:
           type: string
 
     EventBatch:
@@ -1349,6 +1362,12 @@ paths:
       responses:
         '200':
           description: Decisions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecideResponse'
+        '207':
+          description: Decisions с ошибками
           content:
             application/json:
               schema:

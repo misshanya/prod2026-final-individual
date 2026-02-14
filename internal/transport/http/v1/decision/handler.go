@@ -38,8 +38,17 @@ func (h *Handler) Decide(c echo.Context) error {
 		Decisions: make(map[string]v1.Decision),
 	}
 
+	var errs []v1.DecisionError
+
 	for _, flagKey := range req.Flags {
-		value, variantId, variantName, expID := h.engine.Resolve(req.SubjectKey, flagKey, req.SubjectAttributes)
+		value, variantId, variantName, expID, err := h.engine.Resolve(req.SubjectKey, flagKey, req.SubjectAttributes)
+		if err != nil {
+			errs = append(errs, v1.DecisionError{
+				Flag:    flagKey,
+				Message: err.Error(),
+			})
+			continue
+		}
 		decisionID := uuid.New()
 		decision := v1.Decision{
 			DecisionId: decisionID,
@@ -58,6 +67,11 @@ func (h *Handler) Decide(c echo.Context) error {
 		}
 
 		resp.Decisions[decisionID.String()] = decision
+	}
+
+	if len(errs) > 0 {
+		resp.Errors = &errs
+		return c.JSON(http.StatusMultiStatus, resp)
 	}
 
 	return c.JSON(http.StatusOK, resp)
