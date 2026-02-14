@@ -16,7 +16,7 @@ import (
 )
 
 func (h *Handler) Update(c echo.Context, id uuid.UUID) error {
-	var req v1.UpdateExperimentRequest
+	var req v1.CreateExperimentRequest // create так как у нас put и все поля такие же
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, err)
 	}
@@ -31,41 +31,33 @@ func (h *Handler) Update(c echo.Context, id uuid.UUID) error {
 	userRole := c.Get(middleware.ContextKeyRole).(string)
 
 	var variants *[]models.Variant
-	if req.Variants != nil {
-		var weightSum int
-		vars := make([]models.Variant, len(*req.Variants))
-		for i, v := range *req.Variants {
-			val := extractFlagValue(v.Value)
-			isControl := false
-			if v.IsControl != nil {
-				isControl = *v.IsControl
-			}
-			vars[i] = models.Variant{
-				Name:      v.Name,
-				Value:     val,
-				Weight:    int16(v.Weight),
-				IsControl: isControl,
-			}
-			weightSum += v.Weight
+	var weightSum int
+	vars := make([]models.Variant, len(req.Variants))
+	for i, v := range req.Variants {
+		val := extractFlagValue(v.Value)
+		isControl := false
+		if v.IsControl != nil {
+			isControl = *v.IsControl
 		}
-
-		if req.Traffic != nil {
-			if weightSum != *req.Traffic {
-				return c.JSON(http.StatusBadRequest, &dto.HTTPStatus{
-					Code:    http.StatusBadRequest,
-					Message: "weight sum must be traffic",
-				})
-			}
+		vars[i] = models.Variant{
+			Name:      v.Name,
+			Value:     val,
+			Weight:    int16(v.Weight),
+			IsControl: isControl,
 		}
+		weightSum += v.Weight
+	}
 
-		variants = &vars
+	if weightSum != req.Traffic {
+		return c.JSON(http.StatusBadRequest, &dto.HTTPStatus{
+			Code:    http.StatusBadRequest,
+			Message: "weight sum must be traffic",
+		})
 	}
-	var traffic *int16
-	if req.Traffic != nil {
-		t := int16(*req.Traffic)
-		traffic = &t
-	}
-	updExp, err := h.service.UpdateExperiment(c.Request().Context(), id, req.Name, traffic, req.Targeting, variants, userId, models.UserRole(userRole))
+
+	variants = &vars
+	traffic := int16(req.Traffic)
+	updExp, err := h.service.UpdateExperiment(c.Request().Context(), id, &req.Name, &traffic, req.Targeting, variants, userId, models.UserRole(userRole))
 	if err != nil {
 		if errors.Is(err, errorz.ErrExperimentNotFound) {
 			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{

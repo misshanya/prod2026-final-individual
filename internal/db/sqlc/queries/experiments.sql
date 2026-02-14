@@ -19,12 +19,23 @@ ORDER BY version DESC
 LIMIT 1;
 
 -- name: ListExperiments :many
-SELECT DISTINCT ON (experiment_id) * FROM experiments
-WHERE 
-    (sqlc.narg('flag_key')::TEXT IS NULL OR flag_key = sqlc.narg('flag_key')) AND
-    (sqlc.narg('status')::TEXT IS NULL OR status = sqlc.narg('status'))
-ORDER BY experiment_id, version DESC
-LIMIT $1 OFFSET $2;
+WITH latest_experiments AS (
+    SELECT DISTINCT ON (experiment_id) * FROM experiments
+    WHERE
+        (sqlc.narg('flag_key')::TEXT IS NULL OR flag_key = sqlc.narg('flag_key')) AND
+        (sqlc.narg('status')::TEXT IS NULL OR status = sqlc.narg('status'))
+    ORDER BY experiment_id, version DESC
+    LIMIT $1 OFFSET $2;
+)
+SELECT
+    le.*,
+    coalesce(
+        (
+            SELECT json_agg(v.*)
+            FROM experiments_variants v
+            WHERE v.experiment_id = le.id
+        )
+    )
 
 -- name: CreateNewVersion :one
 INSERT INTO experiments (

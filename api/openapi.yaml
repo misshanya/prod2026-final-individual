@@ -285,26 +285,6 @@ components:
         isControl:
           type: boolean
 
-    UpdateExperimentRequest:
-      type: object
-      description: "Partial update"
-      properties:
-        name:
-          type: string
-        traffic:
-          type: integer
-          x-oapi-codegen-extra-tags:
-            validate: gte=0,lte=100
-        targeting:
-          type: string
-          description: DSL-выражение для таргетинга по аттрибутам юзера
-        variants:
-          type: array
-          items:
-            $ref: '#/components/schemas/CreateVariantRequest'
-          x-oapi-codegen-extra-tags:
-            validate: dive
-
     RejectExperimentRequest:
       type: object
       description: "comment to rejection"
@@ -1146,10 +1126,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-    patch:
+    put:
       tags:
         - Experiments
-      summary: Обновить эксперимент (только в статусе DRAFT)
+      summary: Обновить эксперимент (DRAFT/REJECTED)
       parameters:
         - name: id
           in: path
@@ -1160,7 +1140,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UpdateExperimentRequest'
+              $ref: '#/components/schemas/CreateExperimentRequest'
       responses:
         '200':
           description: Updated

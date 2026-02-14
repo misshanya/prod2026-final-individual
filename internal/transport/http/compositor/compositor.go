@@ -135,7 +135,7 @@ func (c *Compositor) PostExperiments(ctx echo.Context) error {
 	return c.experiments.Create(ctx)
 }
 
-func (c *Compositor) PatchExperimentsId(ctx echo.Context, id uuid.UUID) error {
+func (c *Compositor) PutExperimentsId(ctx echo.Context, id uuid.UUID) error {
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter); err != nil {
 		return err
 	}
