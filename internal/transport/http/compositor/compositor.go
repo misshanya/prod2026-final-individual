@@ -69,14 +69,6 @@ func (c *Compositor) PostUsers(ctx echo.Context) error {
 	return c.users.CreateUser(ctx)
 }
 
-func (c *Compositor) PutUsers(ctx echo.Context) error {
-	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
-		return err
-	}
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
-}
-
 func (c *Compositor) GetUsersId(ctx echo.Context, id types.UUID) error {
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleViewer); err != nil {
 		return err
