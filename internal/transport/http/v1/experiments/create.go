@@ -73,6 +73,12 @@ func (h *Handler) Create(c echo.Context) error {
 				Message: "invalid targeting",
 			})
 		}
+		if errors.Is(err, errorz.ErrInvalidValueType) {
+			return c.JSON(http.StatusUnprocessableEntity, &dto.HTTPStatus{
+				Code:    http.StatusUnprocessableEntity,
+				Message: "invalid value type",
+			})
+		}
 		slog.Default().Error("failed to create experiment", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,

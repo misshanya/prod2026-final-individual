@@ -5,6 +5,7 @@ import (
 	"prod3-2026/internal/dsl"
 	"prod3-2026/internal/errorz"
 	"prod3-2026/internal/models"
+	"prod3-2026/internal/transport/http/mappers"
 
 	"github.com/google/uuid"
 )
@@ -28,15 +29,21 @@ type userService interface {
 	GetUser(ctx context.Context, id uuid.UUID) (*models.User, error)
 }
 
-type service struct {
-	repo        repo
-	userService userService
+type flagsService interface {
+	GetFlag(ctx context.Context, id string) (*models.Flag, error)
 }
 
-func New(repo repo, userService userService) *service {
+type service struct {
+	repo         repo
+	userService  userService
+	flagsService flagsService
+}
+
+func New(repo repo, userService userService, flagsService flagsService) *service {
 	return &service{
-		repo:        repo,
-		userService: userService,
+		repo:         repo,
+		userService:  userService,
+		flagsService: flagsService,
 	}
 }
 
@@ -46,6 +53,19 @@ func (s *service) CreateExperiment(ctx context.Context, flagKey, name string, tr
 			return nil, err
 		}
 	}
+
+	flag, err := s.flagsService.GetFlag(ctx, flagKey)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, variant := range variants {
+		_, err := mappers.ToFlagValue(variant.Value, flag.Datatype)
+		if err != nil {
+			return nil, errorz.ErrInvalidValueType
+		}
+	}
+
 	return s.repo.CreateExperiment(ctx, flagKey, name, traffic, targeting, variants, ownerId)
 }
 
@@ -61,6 +81,25 @@ func (s *service) UpdateExperiment(ctx context.Context, id uuid.UUID, name *stri
 	if targeting != nil {
 		if err := dsl.Validate(*targeting); err != nil {
 			return nil, err
+		}
+	}
+
+	if variants != nil {
+		oldExp, err := s.GetExperiment(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+
+		flag, err := s.flagsService.GetFlag(ctx, oldExp.FlagKey)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, variant := range *variants {
+			_, err := mappers.ToFlagValue(variant.Value, flag.Datatype)
+			if err != nil {
+				return nil, errorz.ErrInvalidValueType
+			}
 		}
 	}
 

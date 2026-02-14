@@ -80,6 +80,12 @@ func (h *Handler) Update(c echo.Context, id uuid.UUID) error {
 				Message: "invalid targeting",
 			})
 		}
+		if errors.Is(err, errorz.ErrInvalidValueType) {
+			return c.JSON(http.StatusUnprocessableEntity, &dto.HTTPStatus{
+				Code:    http.StatusUnprocessableEntity,
+				Message: "invalid value type",
+			})
+		}
 		slog.Default().Error("failed to update experiment", "error", err)
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,

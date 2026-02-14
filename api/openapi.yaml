@@ -581,6 +581,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+    UnprocessableEntity:
+      description: unprocessable entity
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
 
 security:
   - BearerAuth: [ ]
@@ -990,7 +996,7 @@ paths:
               $ref: '#/components/schemas/CreateExperimentRequest'
       responses:
         '201':
-          description: Created (Draft)
+          description: создан
           content:
             application/json:
               schema:
@@ -999,6 +1005,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
 
   /experimenters/{id}/approvers:
     post:
