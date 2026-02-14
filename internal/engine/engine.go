@@ -18,11 +18,12 @@ type Engine struct {
 
 func New(repo expRepo) *Engine {
 	return &Engine{
-		config: &Configuration{
-			Flags: make(map[string]FlagConfig),
-		},
 		expRepo: repo,
 	}
+}
+
+func (e *Engine) IsReady() bool {
+	return e.config != nil
 }
 
 func (e *Engine) Resolve(userKey string, flagKey string, attributes *map[string]any) (value string, datatype *models.FlagDataType, variantId uuid.UUID, variantName string, expID *uuid.UUID, err error) {

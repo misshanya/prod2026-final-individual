@@ -98,8 +98,6 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 	experimentsService := experimentsservice.New(experimentsRepo, usersService)
 	experimentsHandler := experimentshandler.New(experimentsService)
 
-	readinessService := readiness.New(a.dbPool)
-
 	decisionEngine := engine.New(experimentsRepo)
 	a.decisionEngine = decisionEngine
 	decisionHandler := decision.New(decisionEngine)
@@ -107,6 +105,8 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 	eventsRepo := eventsrepo.New(a.dbPool)
 	eventsService := eventsservice.New(eventsRepo)
 	eventsHandler := eventshandler.New(eventsService)
+
+	readinessService := readiness.New(a.dbPool, decisionEngine)
 
 	comp := compositor.New(usersHandler, flagsHandler, experimentsHandler, decisionHandler, eventsHandler, readinessService)
 
