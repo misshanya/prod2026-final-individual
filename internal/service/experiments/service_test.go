@@ -16,11 +16,12 @@ import (
 func TestService_CreateExperiment(t *testing.T) {
 	ownerID := uuid.New()
 	type args struct {
-		flagKey  string
-		name     string
-		traffic  int16
-		variants []models.Variant
-		ownerId  uuid.UUID
+		flagKey   string
+		name      string
+		traffic   int16
+		targeting *string
+		variants  []models.Variant
+		ownerId   uuid.UUID
 	}
 	type deps struct {
 		repo        *mockrepo
@@ -36,14 +37,15 @@ func TestService_CreateExperiment(t *testing.T) {
 		{
 			name: "success",
 			args: args{
-				flagKey:  "key",
-				name:     "experiment",
-				traffic:  50,
-				variants: []models.Variant{},
-				ownerId:  ownerID,
+				flagKey:   "key",
+				name:      "experiment",
+				traffic:   50,
+				targeting: nil,
+				variants:  []models.Variant{},
+				ownerId:   ownerID,
 			},
 			setup: func(d deps) {
-				d.repo.EXPECT().CreateExperiment(mock.Anything, "key", "experiment", int16(50), []models.Variant{}, ownerID).
+				d.repo.EXPECT().CreateExperiment(mock.Anything, "key", "experiment", int16(50), (*string)(nil), []models.Variant{}, ownerID).
 					Return(&models.Experiment{ID: uuid.New()}, nil)
 			},
 			want:    &models.Experiment{},
@@ -52,14 +54,15 @@ func TestService_CreateExperiment(t *testing.T) {
 		{
 			name: "repo error",
 			args: args{
-				flagKey:  "key",
-				name:     "experiment",
-				traffic:  50,
-				variants: []models.Variant{},
-				ownerId:  ownerID,
+				flagKey:   "key",
+				name:      "experiment",
+				traffic:   50,
+				targeting: nil,
+				variants:  []models.Variant{},
+				ownerId:   ownerID,
 			},
 			setup: func(d deps) {
-				d.repo.EXPECT().CreateExperiment(mock.Anything, "key", "experiment", int16(50), []models.Variant{}, ownerID).
+				d.repo.EXPECT().CreateExperiment(mock.Anything, "key", "experiment", int16(50), (*string)(nil), []models.Variant{}, ownerID).
 					Return(nil, errors.New("repo error"))
 			},
 			want:    nil,
@@ -76,7 +79,7 @@ func TestService_CreateExperiment(t *testing.T) {
 				tt.setup(deps{repo: repo, userService: userService})
 			}
 
-			got, err := s.CreateExperiment(context.Background(), tt.args.flagKey, tt.args.name, tt.args.traffic, tt.args.variants, tt.args.ownerId)
+			got, err := s.CreateExperiment(context.Background(), tt.args.flagKey, tt.args.name, tt.args.traffic, tt.args.targeting, tt.args.variants, tt.args.ownerId)
 			if tt.wantErr {
 				assert.Error(t, err)
 			} else {
@@ -204,6 +207,7 @@ func TestService_UpdateExperiment(t *testing.T) {
 		id         uuid.UUID
 		name       *string
 		traffic    *int16
+		targeting  *string
 		variants   *[]models.Variant
 		callerId   uuid.UUID
 		callerRole models.UserRole
@@ -229,7 +233,7 @@ func TestService_UpdateExperiment(t *testing.T) {
 			},
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, id).Return(&models.Experiment{ID: id, OwnerID: ownerID, Status: models.ExperimentStatusDraft}, nil)
-				d.repo.EXPECT().CreateNewVersion(mock.Anything, id, (*string)(nil), (*int16)(nil), mock.AnythingOfType("*[]models.Variant")).
+				d.repo.EXPECT().CreateNewVersion(mock.Anything, id, (*string)(nil), (*int16)(nil), (*string)(nil), mock.AnythingOfType("*[]models.Variant")).
 					Return(&models.Experiment{ID: id}, nil)
 			},
 			want:    &models.Experiment{ID: id},
@@ -245,7 +249,7 @@ func TestService_UpdateExperiment(t *testing.T) {
 			},
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, id).Return(&models.Experiment{ID: id, OwnerID: ownerID, Status: models.ExperimentStatusDraft}, nil)
-				d.repo.EXPECT().CreateNewVersion(mock.Anything, id, (*string)(nil), (*int16)(nil), mock.AnythingOfType("*[]models.Variant")).
+				d.repo.EXPECT().CreateNewVersion(mock.Anything, id, (*string)(nil), (*int16)(nil), (*string)(nil), mock.AnythingOfType("*[]models.Variant")).
 					Return(nil, errors.New("error"))
 			},
 			want:    nil,
@@ -260,7 +264,7 @@ func TestService_UpdateExperiment(t *testing.T) {
 			if tt.setup != nil {
 				tt.setup(deps{repo: repo, userService: userService})
 			}
-			got, err := s.UpdateExperiment(context.Background(), tt.args.id, tt.args.name, tt.args.traffic, tt.args.variants, tt.args.callerId, tt.args.callerRole)
+			got, err := s.UpdateExperiment(context.Background(), tt.args.id, tt.args.name, tt.args.traffic, tt.args.targeting, tt.args.variants, tt.args.callerId, tt.args.callerRole)
 			if tt.wantErr {
 				assert.Error(t, err)
 			} else {
