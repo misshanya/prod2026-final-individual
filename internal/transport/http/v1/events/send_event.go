@@ -1,0 +1,60 @@
+package events
+
+import (
+	"net/http"
+	"prod3-2026/internal/errorz"
+	"prod3-2026/internal/models"
+	v1 "prod3-2026/internal/transport/http/v1"
+
+	"github.com/labstack/echo/v4"
+)
+
+func (h *Handler) SendEvent(c echo.Context) error {
+	var req v1.EventBatch
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, err)
+	}
+
+	var errors []v1.EventBatchError
+	for _, e := range req.Events {
+		if err := h.validator.StructCtx(c.Request().Context(), &e); err != nil {
+			// собираем валидационную ошибку
+			errors = append(errors, v1.EventBatchError{
+				DecisionId: e.DecisionId,
+				Name:       e.EventName,
+				Message:    err.Error(),
+			})
+			continue
+		}
+
+		// отдельно отправляем exposure
+		if e.EventName == "exposure" {
+			event := models.ExposureEvent{
+				DecisionID:   e.DecisionId,
+				SubjectKey:   e.SubjectKey,
+				ExperimentID: e.ExperimentId,
+				VariantID:    e.VariantId,
+				Metadata:     e.Metadata,
+			}
+			err := h.service.SendExposureEvent(c.Request().Context(), event)
+			if err != nil {
+				// тут чисто internal server error
+				errors = append(errors, v1.EventBatchError{
+					DecisionId: e.DecisionId,
+					Name:       e.EventName,
+					Message:    errorz.ErrInternalServerError.Error(),
+				})
+			}
+			continue
+		}
+	}
+
+	if len(errors) > 0 {
+		resp := v1.EventBatchResponse{
+			Errors: &errors,
+		}
+		return c.JSON(http.StatusMultiStatus, resp)
+	}
+
+	return c.NoContent(http.StatusAccepted)
+}

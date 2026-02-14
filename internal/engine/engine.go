@@ -22,7 +22,7 @@ func New(repo expRepo) *Engine {
 	}
 }
 
-func (e *Engine) Resolve(userKey string, flagKey string) (value string, variantName string, expID *uuid.UUID) {
+func (e *Engine) Resolve(userKey string, flagKey string) (value string, variantId uuid.UUID, variantName string, expID *uuid.UUID) {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
 
@@ -30,7 +30,7 @@ func (e *Engine) Resolve(userKey string, flagKey string) (value string, variantN
 
 	flag, ok := cfg.Flags[flagKey]
 	if !ok {
-		return "", "", nil
+		return "", uuid.Nil, "", nil
 	}
 
 	value = flag.DefaultValue
@@ -44,10 +44,10 @@ func (e *Engine) Resolve(userKey string, flagKey string) (value string, variantN
 
 		for _, variant := range exp.Variants {
 			if bucket < variant.BucketEnd {
-				return variant.Value, variant.Name, &exp.ID
+				return variant.Value, variant.ID, variant.Name, &exp.ID
 			}
 		}
 	}
 
-	return value, "", nil
+	return value, uuid.Nil, "", nil
 }

@@ -1,0 +1,24 @@
+package events
+
+import (
+	"context"
+	"prod3-2026/internal/models"
+
+	"github.com/go-playground/validator/v10"
+)
+
+type service interface {
+	SendExposureEvent(ctx context.Context, event models.ExposureEvent) error
+}
+
+type Handler struct {
+	service   service
+	validator *validator.Validate
+}
+
+func New(service service) *Handler {
+	return &Handler{
+		service:   service,
+		validator: validator.New(),
+	}
+}

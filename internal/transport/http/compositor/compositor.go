@@ -7,6 +7,7 @@ import (
 	"prod3-2026/internal/transport/http/middleware"
 	v1 "prod3-2026/internal/transport/http/v1"
 	"prod3-2026/internal/transport/http/v1/decision"
+	"prod3-2026/internal/transport/http/v1/events"
 	"prod3-2026/internal/transport/http/v1/experiments"
 	"prod3-2026/internal/transport/http/v1/flags"
 	"prod3-2026/internal/transport/http/v1/users"
@@ -25,11 +26,12 @@ type Compositor struct {
 	flags            *flags.Handler
 	experiments      *experiments.Handler
 	decision         *decision.Handler
+	events           *events.Handler
 	readinessService readinessService
 }
 
-func New(users *users.Handler, flags *flags.Handler, experiments *experiments.Handler, decision *decision.Handler, readinessService readinessService) *Compositor {
-	return &Compositor{users: users, flags: flags, experiments: experiments, decision: decision, readinessService: readinessService}
+func New(users *users.Handler, flags *flags.Handler, experiments *experiments.Handler, decision *decision.Handler, events *events.Handler, readinessService readinessService) *Compositor {
+	return &Compositor{users: users, flags: flags, experiments: experiments, decision: decision, events: events, readinessService: readinessService}
 }
 
 // Health
@@ -262,6 +264,5 @@ func (c *Compositor) PostDecide(ctx echo.Context) error {
 }
 
 func (c *Compositor) PostEvents(ctx echo.Context) error {
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
+	return c.events.SendEvent(ctx)
 }

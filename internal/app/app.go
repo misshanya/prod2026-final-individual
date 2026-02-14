@@ -46,6 +46,10 @@ import (
 	experimentsservice "prod3-2026/internal/service/experiments"
 	experimentshandler "prod3-2026/internal/transport/http/v1/experiments"
 
+	eventsrepo "prod3-2026/internal/repository/events"
+	eventsservice "prod3-2026/internal/service/events"
+	eventshandler "prod3-2026/internal/transport/http/v1/events"
+
 	mymiddleware "prod3-2026/internal/transport/http/middleware"
 )
 
@@ -98,7 +102,11 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 	a.decisionEngine = decisionEngine
 	decisionHandler := decision.New(decisionEngine)
 
-	comp := compositor.New(usersHandler, flagsHandler, experimentsHandler, decisionHandler, readinessService)
+	eventsRepo := eventsrepo.New(a.dbPool)
+	eventsService := eventsservice.New(eventsRepo)
+	eventsHandler := eventshandler.New(eventsService)
+
+	comp := compositor.New(usersHandler, flagsHandler, experimentsHandler, decisionHandler, eventsHandler, readinessService)
 
 	authMw := mymiddleware.NewAuthMiddleware(a.cfg.JWT.Secret)
 
@@ -113,6 +121,9 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 				return true
 			}
 			if strings.HasSuffix(path, "/decide") {
+				return true
+			}
+			if strings.HasSuffix(path, "/events") {
 				return true
 			}
 			if strings.Contains(path, "/auth/") {

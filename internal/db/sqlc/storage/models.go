@@ -19,6 +19,23 @@ type ApproverAssignment struct {
 	ApproverID     uuid.UUID
 }
 
+type CustomEvent struct {
+	ID         uuid.UUID
+	EventName  string
+	DecisionID uuid.UUID
+	SubjectKey string
+	Metadata   []byte
+	Timestamp  pgtype.Timestamptz
+}
+
+type EventType struct {
+	ID          uuid.UUID
+	Name        string
+	Description pgtype.Text
+	IsActive    pgtype.Bool
+	CreatedAt   pgtype.Timestamptz
+}
+
 type Experiment struct {
 	ID           uuid.UUID
 	ExperimentID uuid.UUID
@@ -52,6 +69,15 @@ type ExperimentVariant struct {
 	Value        string
 	Weight       int16
 	IsControl    bool
+}
+
+type Exposure struct {
+	DecisionID   uuid.UUID
+	SubjectKey   string
+	ExperimentID pgtype.UUID
+	VariantID    pgtype.UUID
+	Metadata     []byte
+	Timestamp    pgtype.Timestamptz
 }
 
 type Flag struct {

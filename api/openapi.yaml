@@ -371,6 +371,8 @@ components:
             validate: required
         experimentKey:
           type: string
+        variantId:
+          type: string
         variant:
           type: string
 
@@ -381,14 +383,17 @@ components:
         events:
           type: array
           items:
-            $ref: '#/components/schemas/Event'
+            $ref: '#/components/schemas/EventCreateRequest'
           x-oapi-codegen-extra-tags:
             validate: required,dive
 
     Event:
       type: object
-      required: [ eventName, decisionId, timestamp ]
+      required: [ eventName, decisionId, subjectKey, timestamp ]
       properties:
+        id:
+          type: string
+          format: uuid
         eventName:
           type: string
           example: "button_clicked"
@@ -400,16 +405,77 @@ components:
           description: "From /decide response"
           x-oapi-codegen-extra-tags:
             validate: required
+        subjectKey:
+          type: string
+          x-oapi-codegen-extra-tags:
+            validate: required
+        experimentId:
+          type: string
+          format: uuid
+        variantId:
+          type: string
+          format: uuid
         timestamp:
           type: string
           format: date-time
           x-oapi-codegen-extra-tags:
             validate: required
-        value:
-          type: number
-          description: "Optional value (e.g. purchase amount)"
-        properties:
+        metadata:
           type: object
+
+    EventCreateRequest:
+      type: object
+      required: [ eventName, decisionId, subjectKey ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventName:
+          type: string
+          example: "button_clicked"
+          x-oapi-codegen-extra-tags:
+            validate: required
+        decisionId:
+          type: string
+          format: uuid
+          description: "From /decide response"
+          x-oapi-codegen-extra-tags:
+            validate: required
+        subjectKey:
+          type: string
+          x-oapi-codegen-extra-tags:
+            validate: required
+        experimentId:
+          type: string
+          format: uuid
+        variantId:
+          type: string
+          format: uuid
+        metadata:
+          type: object
+
+    EventBatchError:
+      type: object
+      required:
+        - decisionId
+        - name
+        - message
+      properties:
+        decisionId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        message:
+          type: string
+
+    EventBatchResponse:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventBatchError'
 
     ExperimentReport:
       type: object
@@ -913,7 +979,7 @@ paths:
           $ref: '#/components/responses/NotFound'
 
   /experimenters/{id}/approvers/{approverId}:
-    delete:
+    dwpost:
       tags:
         - Experiments
       parameters:
@@ -1268,6 +1334,11 @@ paths:
       responses:
         '202':
           description: Accepted for processing
+        '207':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventBatchResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
 

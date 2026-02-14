@@ -39,7 +39,7 @@ func (h *Handler) Decide(c echo.Context) error {
 	}
 
 	for _, flagKey := range req.Flags {
-		value, variantName, expID := h.engine.Resolve(req.SubjectKey, flagKey)
+		value, variantId, variantName, expID := h.engine.Resolve(req.SubjectKey, flagKey)
 		decisionID := uuid.New()
 		decision := v1.Decision{
 			DecisionId: decisionID,
@@ -48,6 +48,10 @@ func (h *Handler) Decide(c echo.Context) error {
 		if expID != nil {
 			idStr := expID.String()
 			decision.ExperimentKey = &idStr
+		}
+		if variantId != uuid.Nil {
+			idStr := variantId.String()
+			decision.VariantId = &idStr
 		}
 		if variantName != "" {
 			decision.Variant = &variantName
