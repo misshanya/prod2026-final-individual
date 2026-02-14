@@ -45,6 +45,7 @@ type Experiment struct {
 	Status       string
 	Version      int32
 	Traffic      int16
+	Targeting    pgtype.Text
 }
 
 type ExperimentApproval struct {

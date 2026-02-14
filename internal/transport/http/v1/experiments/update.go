@@ -66,12 +66,18 @@ func (h *Handler) Update(c echo.Context, id uuid.UUID) error {
 		t := int16(*req.Traffic)
 		traffic = &t
 	}
-	updExp, err := h.service.UpdateExperiment(c.Request().Context(), id, req.Name, traffic, variants, userId, models.UserRole(userRole))
+	updExp, err := h.service.UpdateExperiment(c.Request().Context(), id, req.Name, traffic, req.Targeting, variants, userId, models.UserRole(userRole))
 	if err != nil {
 		if errors.Is(err, errorz.ErrExperimentNotFound) {
 			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
 				Code:    http.StatusNotFound,
 				Message: errorz.ErrExperimentNotFound.Error(),
+			})
+		}
+		if errors.Is(err, errorz.ErrInvalidTargeting) {
+			return c.JSON(http.StatusUnprocessableEntity, &dto.HTTPStatus{
+				Code:    http.StatusUnprocessableEntity,
+				Message: "invalid targeting",
 			})
 		}
 		slog.Default().Error("failed to update experiment", "error", err)

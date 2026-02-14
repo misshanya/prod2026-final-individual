@@ -26,7 +26,7 @@ func New(db *pgxpool.Pool) *Repo {
 	}
 }
 
-func (r *Repo) CreateExperiment(ctx context.Context, flagKey, name string, traffic int16, variants []models.Variant, ownerID uuid.UUID) (*models.Experiment, error) {
+func (r *Repo) CreateExperiment(ctx context.Context, flagKey, name string, traffic int16, targeting *string, variants []models.Variant, ownerID uuid.UUID) (*models.Experiment, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -36,14 +36,18 @@ func (r *Repo) CreateExperiment(ctx context.Context, flagKey, name string, traff
 	qtx := r.q.WithTx(tx)
 
 	experimentID := uuid.New()
-	exp, err := qtx.CreateExperiment(ctx, storage.CreateExperimentParams{
+	params := storage.CreateExperimentParams{
 		ExperimentID: experimentID,
 		FlagKey:      flagKey,
 		Name:         name,
 		Status:       string(models.ExperimentStatusDraft),
 		Traffic:      traffic,
 		OwnerID:      ownerID,
-	})
+	}
+	if targeting != nil {
+		params.Targeting = pgtype.Text{String: *targeting, Valid: true}
+	}
+	exp, err := qtx.CreateExperiment(ctx, params)
 	if err != nil {
 		if dberrors.IsForeignKeyViolation(err) {
 			return nil, errorz.ErrFlagNotFound
@@ -134,7 +138,7 @@ func (r *Repo) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, status 
 	return toModelExperiment(exp, toModelVariants(variants)), nil
 }
 
-func (r *Repo) CreateNewVersion(ctx context.Context, parentID uuid.UUID, name *string, traffic *int16, variants *[]models.Variant) (*models.Experiment, error) {
+func (r *Repo) CreateNewVersion(ctx context.Context, parentID uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant) (*models.Experiment, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -151,6 +155,9 @@ func (r *Repo) CreateNewVersion(ctx context.Context, parentID uuid.UUID, name *s
 	}
 	if traffic != nil {
 		arg.Traffic = pgtype.Int2{Int16: *traffic, Valid: true}
+	}
+	if targeting != nil {
+		arg.Targeting = pgtype.Text{String: *targeting, Valid: true}
 	}
 
 	exp, err := qtx.CreateNewVersion(ctx, arg)

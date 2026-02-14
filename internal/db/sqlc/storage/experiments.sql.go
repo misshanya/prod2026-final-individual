@@ -20,10 +20,11 @@ INSERT INTO experiments (
     status,
     version,
     traffic,
+    targeting,
     owner_id
 ) VALUES (
-    $1, $2, $3, $4, 1, $5, $6
-) RETURNING id, experiment_id, flag_key, owner_id, name, status, version, traffic
+    $1, $2, $3, $4, 1, $5, $6, $7
+) RETURNING id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting
 `
 
 type CreateExperimentParams struct {
@@ -32,6 +33,7 @@ type CreateExperimentParams struct {
 	Name         string
 	Status       string
 	Traffic      int16
+	Targeting    pgtype.Text
 	OwnerID      uuid.UUID
 }
 
@@ -42,6 +44,7 @@ func (q *Queries) CreateExperiment(ctx context.Context, arg CreateExperimentPara
 		arg.Name,
 		arg.Status,
 		arg.Traffic,
+		arg.Targeting,
 		arg.OwnerID,
 	)
 	var i Experiment
@@ -54,6 +57,7 @@ func (q *Queries) CreateExperiment(ctx context.Context, arg CreateExperimentPara
 		&i.Status,
 		&i.Version,
 		&i.Traffic,
+		&i.Targeting,
 	)
 	return i, err
 }
@@ -106,6 +110,7 @@ INSERT INTO experiments (
     status,
     version,
     traffic,
+    targeting,
     owner_id
 )
 SELECT 
@@ -115,22 +120,29 @@ SELECT
     'DRAFT' as status,
     e.version + 1 as version,
     COALESCE($2, e.traffic) as traffic,
+    COALESCE($3, e.targeting) as targeting,
     e.owner_id as owner_id
 FROM experiments e
-WHERE e.experiment_id = $3::uuid
+WHERE e.experiment_id = $4::uuid
 ORDER BY e.version DESC
 LIMIT 1
-RETURNING id, experiment_id, flag_key, owner_id, name, status, version, traffic
+RETURNING id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting
 `
 
 type CreateNewVersionParams struct {
-	Name     pgtype.Text
-	Traffic  pgtype.Int2
-	ParentID uuid.UUID
+	Name      pgtype.Text
+	Traffic   pgtype.Int2
+	Targeting pgtype.Text
+	ParentID  uuid.UUID
 }
 
 func (q *Queries) CreateNewVersion(ctx context.Context, arg CreateNewVersionParams) (Experiment, error) {
-	row := q.db.QueryRow(ctx, createNewVersion, arg.Name, arg.Traffic, arg.ParentID)
+	row := q.db.QueryRow(ctx, createNewVersion,
+		arg.Name,
+		arg.Traffic,
+		arg.Targeting,
+		arg.ParentID,
+	)
 	var i Experiment
 	err := row.Scan(
 		&i.ID,
@@ -141,6 +153,7 @@ func (q *Queries) CreateNewVersion(ctx context.Context, arg CreateNewVersionPara
 		&i.Status,
 		&i.Version,
 		&i.Traffic,
+		&i.Targeting,
 	)
 	return i, err
 }
@@ -192,7 +205,7 @@ func (q *Queries) GetExperimentVariants(ctx context.Context, experimentID uuid.U
 }
 
 const getLatestExperimentVersion = `-- name: GetLatestExperimentVersion :one
-SELECT id, experiment_id, flag_key, owner_id, name, status, version, traffic FROM experiments
+SELECT id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting FROM experiments
 WHERE experiment_id = $1
 ORDER BY version DESC
 LIMIT 1
@@ -210,12 +223,13 @@ func (q *Queries) GetLatestExperimentVersion(ctx context.Context, experimentID u
 		&i.Status,
 		&i.Version,
 		&i.Traffic,
+		&i.Targeting,
 	)
 	return i, err
 }
 
 const listExperiments = `-- name: ListExperiments :many
-SELECT DISTINCT ON (experiment_id) id, experiment_id, flag_key, owner_id, name, status, version, traffic FROM experiments
+SELECT DISTINCT ON (experiment_id) id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting FROM experiments
 WHERE 
     ($3::TEXT IS NULL OR flag_key = $3) AND
     ($4::TEXT IS NULL OR status = $4)
@@ -253,6 +267,7 @@ func (q *Queries) ListExperiments(ctx context.Context, arg ListExperimentsParams
 			&i.Status,
 			&i.Version,
 			&i.Traffic,
+			&i.Targeting,
 		); err != nil {
 			return nil, err
 		}
@@ -290,7 +305,7 @@ const updateExperimentStatus = `-- name: UpdateExperimentStatus :one
 UPDATE experiments
 SET status = $2
 WHERE id = $1
-RETURNING id, experiment_id, flag_key, owner_id, name, status, version, traffic
+RETURNING id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting
 `
 
 type UpdateExperimentStatusParams struct {
@@ -310,6 +325,7 @@ func (q *Queries) UpdateExperimentStatus(ctx context.Context, arg UpdateExperime
 		&i.Status,
 		&i.Version,
 		&i.Traffic,
+		&i.Targeting,
 	)
 	return i, err
 }

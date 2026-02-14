@@ -35,6 +35,7 @@ type Experiment struct {
 	Status       ExperimentStatus
 	Version      int32
 	Traffic      int16
+	Targeting    string // DSL-выражение
 	Variants     []Variant
 }
 

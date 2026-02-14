@@ -48,6 +48,29 @@ services:
       retries: 5
       start_period: 10s
 
+#  prometheus:
+#    container_name: backend-dev_prometheus
+#    image: prom/prometheus
+#    ports:
+#      - "9090:9090"
+#    command: '--config.file=/etc/prometheus/prometheus.yml'
+#    volumes:
+#      - ./config/statistics/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+#      - prometheus_data:/prometheus
+#    restart: unless-stopped
+#
+#  grafana:
+#    container_name: backend-dev_grafana
+#    image: grafana/grafana-oss
+#    volumes:
+#      - ./config/statistics/grafana/provisioning:/etc/grafana/provisioning
+#      - grafana_data:/var/lib/grafana
+#    ports:
+#      - "8089:3000"
+#    environment:
+#      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: "/var/lib/grafana/dashboards/ab.json"
+#    restart: unless-stopped
+
 #  valkey:
 #    container_name: backend-dev_valkey
 #    image: valkey/valkey:9-alpine

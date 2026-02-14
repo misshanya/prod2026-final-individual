@@ -6,9 +6,10 @@ INSERT INTO experiments (
     status,
     version,
     traffic,
+    targeting,
     owner_id
 ) VALUES (
-    $1, $2, $3, $4, 1, $5, $6
+    $1, $2, $3, $4, 1, $5, $6, $7
 ) RETURNING *;
 
 -- name: GetLatestExperimentVersion :one
@@ -33,6 +34,7 @@ INSERT INTO experiments (
     status,
     version,
     traffic,
+    targeting,
     owner_id
 )
 SELECT 
@@ -42,6 +44,7 @@ SELECT
     'DRAFT' as status,
     e.version + 1 as version,
     COALESCE(sqlc.narg('traffic'), e.traffic) as traffic,
+    COALESCE(sqlc.narg('targeting'), e.targeting) as targeting,
     e.owner_id as owner_id
 FROM experiments e
 WHERE e.experiment_id = @parent_id::uuid

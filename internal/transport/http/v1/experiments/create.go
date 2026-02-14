@@ -59,12 +59,18 @@ func (h *Handler) Create(c echo.Context) error {
 		})
 	}
 
-	exp, err := h.service.CreateExperiment(c.Request().Context(), req.FlagKey, req.Name, int16(req.Traffic), variants, id)
+	exp, err := h.service.CreateExperiment(c.Request().Context(), req.FlagKey, req.Name, int16(req.Traffic), req.Targeting, variants, id)
 	if err != nil {
 		if errors.Is(err, errorz.ErrFlagNotFound) {
 			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
 				Code:    http.StatusNotFound,
 				Message: "flag not found",
+			})
+		}
+		if errors.Is(err, errorz.ErrInvalidTargeting) {
+			return c.JSON(http.StatusUnprocessableEntity, &dto.HTTPStatus{
+				Code:    http.StatusUnprocessableEntity,
+				Message: "invalid targeting",
 			})
 		}
 		slog.Default().Error("failed to create experiment", "err", err.Error())

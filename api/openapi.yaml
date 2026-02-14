@@ -217,6 +217,9 @@ components:
           maximum: 100
           x-oapi-codegen-extra-tags:
             validate: gte=0,lte=100
+        targeting:
+          type: string
+          description: DSL-выражение для таргетинга по аттрибутам юзера
         variants:
           type: array
           items:
@@ -245,6 +248,9 @@ components:
           type: integer
           x-oapi-codegen-extra-tags:
             validate: gte=0,lte=100
+        targeting:
+          type: string
+          description: DSL-выражение для таргетинга по аттрибутам юзера
         variants:
           type: array
           items:
@@ -286,6 +292,9 @@ components:
           type: integer
           x-oapi-codegen-extra-tags:
             validate: gte=0,lte=100
+        targeting:
+          type: string
+          description: DSL-выражение для таргетинга по аттрибутам юзера
         variants:
           type: array
           items:
