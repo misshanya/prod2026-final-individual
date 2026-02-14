@@ -275,8 +275,8 @@ func (_c *mockrepo_CreateExperiment_Call) RunAndReturn(run func(ctx context.Cont
 }
 
 // CreateNewVersion provides a mock function for the type mockrepo
-func (_mock *mockrepo) CreateNewVersion(ctx context.Context, parentID uuid.UUID, flagKey *string, name *string, traffic *int16, variants []models.Variant) (*models.Experiment, error) {
-	ret := _mock.Called(ctx, parentID, flagKey, name, traffic, variants)
+func (_mock *mockrepo) CreateNewVersion(ctx context.Context, parentID uuid.UUID, name *string, traffic *int16, variants *[]models.Variant) (*models.Experiment, error) {
+	ret := _mock.Called(ctx, parentID, name, traffic, variants)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CreateNewVersion")
@@ -284,18 +284,18 @@ func (_mock *mockrepo) CreateNewVersion(ctx context.Context, parentID uuid.UUID,
 
 	var r0 *models.Experiment
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, *string, *string, *int16, []models.Variant) (*models.Experiment, error)); ok {
-		return returnFunc(ctx, parentID, flagKey, name, traffic, variants)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, *string, *int16, *[]models.Variant) (*models.Experiment, error)); ok {
+		return returnFunc(ctx, parentID, name, traffic, variants)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, *string, *string, *int16, []models.Variant) *models.Experiment); ok {
-		r0 = returnFunc(ctx, parentID, flagKey, name, traffic, variants)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, *string, *int16, *[]models.Variant) *models.Experiment); ok {
+		r0 = returnFunc(ctx, parentID, name, traffic, variants)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*models.Experiment)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID, *string, *string, *int16, []models.Variant) error); ok {
-		r1 = returnFunc(ctx, parentID, flagKey, name, traffic, variants)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID, *string, *int16, *[]models.Variant) error); ok {
+		r1 = returnFunc(ctx, parentID, name, traffic, variants)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -310,15 +310,14 @@ type mockrepo_CreateNewVersion_Call struct {
 // CreateNewVersion is a helper method to define mock.On call
 //   - ctx context.Context
 //   - parentID uuid.UUID
-//   - flagKey *string
 //   - name *string
 //   - traffic *int16
-//   - variants []models.Variant
-func (_e *mockrepo_Expecter) CreateNewVersion(ctx interface{}, parentID interface{}, flagKey interface{}, name interface{}, traffic interface{}, variants interface{}) *mockrepo_CreateNewVersion_Call {
-	return &mockrepo_CreateNewVersion_Call{Call: _e.mock.On("CreateNewVersion", ctx, parentID, flagKey, name, traffic, variants)}
+//   - variants *[]models.Variant
+func (_e *mockrepo_Expecter) CreateNewVersion(ctx interface{}, parentID interface{}, name interface{}, traffic interface{}, variants interface{}) *mockrepo_CreateNewVersion_Call {
+	return &mockrepo_CreateNewVersion_Call{Call: _e.mock.On("CreateNewVersion", ctx, parentID, name, traffic, variants)}
 }
 
-func (_c *mockrepo_CreateNewVersion_Call) Run(run func(ctx context.Context, parentID uuid.UUID, flagKey *string, name *string, traffic *int16, variants []models.Variant)) *mockrepo_CreateNewVersion_Call {
+func (_c *mockrepo_CreateNewVersion_Call) Run(run func(ctx context.Context, parentID uuid.UUID, name *string, traffic *int16, variants *[]models.Variant)) *mockrepo_CreateNewVersion_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -332,17 +331,13 @@ func (_c *mockrepo_CreateNewVersion_Call) Run(run func(ctx context.Context, pare
 		if args[2] != nil {
 			arg2 = args[2].(*string)
 		}
-		var arg3 *string
+		var arg3 *int16
 		if args[3] != nil {
-			arg3 = args[3].(*string)
+			arg3 = args[3].(*int16)
 		}
-		var arg4 *int16
+		var arg4 *[]models.Variant
 		if args[4] != nil {
-			arg4 = args[4].(*int16)
-		}
-		var arg5 []models.Variant
-		if args[5] != nil {
-			arg5 = args[5].([]models.Variant)
+			arg4 = args[4].(*[]models.Variant)
 		}
 		run(
 			arg0,
@@ -350,7 +345,6 @@ func (_c *mockrepo_CreateNewVersion_Call) Run(run func(ctx context.Context, pare
 			arg2,
 			arg3,
 			arg4,
-			arg5,
 		)
 	})
 	return _c
@@ -361,7 +355,7 @@ func (_c *mockrepo_CreateNewVersion_Call) Return(experiment *models.Experiment, 
 	return _c
 }
 
-func (_c *mockrepo_CreateNewVersion_Call) RunAndReturn(run func(ctx context.Context, parentID uuid.UUID, flagKey *string, name *string, traffic *int16, variants []models.Variant) (*models.Experiment, error)) *mockrepo_CreateNewVersion_Call {
+func (_c *mockrepo_CreateNewVersion_Call) RunAndReturn(run func(ctx context.Context, parentID uuid.UUID, name *string, traffic *int16, variants *[]models.Variant) (*models.Experiment, error)) *mockrepo_CreateNewVersion_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -724,6 +718,69 @@ func (_c *mockrepo_LogExperimentAction_Call) RunAndReturn(run func(ctx context.C
 	return _c
 }
 
+// RemoveApprover provides a mock function for the type mockrepo
+func (_mock *mockrepo) RemoveApprover(ctx context.Context, experimenterId uuid.UUID, approverId uuid.UUID) error {
+	ret := _mock.Called(ctx, experimenterId, approverId)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RemoveApprover")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, uuid.UUID) error); ok {
+		r0 = returnFunc(ctx, experimenterId, approverId)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// mockrepo_RemoveApprover_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RemoveApprover'
+type mockrepo_RemoveApprover_Call struct {
+	*mock.Call
+}
+
+// RemoveApprover is a helper method to define mock.On call
+//   - ctx context.Context
+//   - experimenterId uuid.UUID
+//   - approverId uuid.UUID
+func (_e *mockrepo_Expecter) RemoveApprover(ctx interface{}, experimenterId interface{}, approverId interface{}) *mockrepo_RemoveApprover_Call {
+	return &mockrepo_RemoveApprover_Call{Call: _e.mock.On("RemoveApprover", ctx, experimenterId, approverId)}
+}
+
+func (_c *mockrepo_RemoveApprover_Call) Run(run func(ctx context.Context, experimenterId uuid.UUID, approverId uuid.UUID)) *mockrepo_RemoveApprover_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uuid.UUID
+		if args[1] != nil {
+			arg1 = args[1].(uuid.UUID)
+		}
+		var arg2 uuid.UUID
+		if args[2] != nil {
+			arg2 = args[2].(uuid.UUID)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *mockrepo_RemoveApprover_Call) Return(err error) *mockrepo_RemoveApprover_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *mockrepo_RemoveApprover_Call) RunAndReturn(run func(ctx context.Context, experimenterId uuid.UUID, approverId uuid.UUID) error) *mockrepo_RemoveApprover_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SetMinApprovalsRequired provides a mock function for the type mockrepo
 func (_mock *mockrepo) SetMinApprovalsRequired(ctx context.Context, id uuid.UUID, minApprovals int) error {
 	ret := _mock.Called(ctx, id, minApprovals)
@@ -857,6 +914,101 @@ func (_c *mockrepo_UpdateExperimentStatus_Call) Return(experiment *models.Experi
 }
 
 func (_c *mockrepo_UpdateExperimentStatus_Call) RunAndReturn(run func(ctx context.Context, id uuid.UUID, status models.ExperimentStatus) (*models.Experiment, error)) *mockrepo_UpdateExperimentStatus_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// newMockuserService creates a new instance of mockuserService. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
+// The first argument is typically a *testing.T value.
+func newMockuserService(t interface {
+	mock.TestingT
+	Cleanup(func())
+}) *mockuserService {
+	mock := &mockuserService{}
+	mock.Mock.Test(t)
+
+	t.Cleanup(func() { mock.AssertExpectations(t) })
+
+	return mock
+}
+
+// mockuserService is an autogenerated mock type for the userService type
+type mockuserService struct {
+	mock.Mock
+}
+
+type mockuserService_Expecter struct {
+	mock *mock.Mock
+}
+
+func (_m *mockuserService) EXPECT() *mockuserService_Expecter {
+	return &mockuserService_Expecter{mock: &_m.Mock}
+}
+
+// GetUser provides a mock function for the type mockuserService
+func (_mock *mockuserService) GetUser(ctx context.Context, id uuid.UUID) (*models.User, error) {
+	ret := _mock.Called(ctx, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetUser")
+	}
+
+	var r0 *models.User
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) (*models.User, error)); ok {
+		return returnFunc(ctx, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) *models.User); ok {
+		r0 = returnFunc(ctx, id)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*models.User)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID) error); ok {
+		r1 = returnFunc(ctx, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// mockuserService_GetUser_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetUser'
+type mockuserService_GetUser_Call struct {
+	*mock.Call
+}
+
+// GetUser is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id uuid.UUID
+func (_e *mockuserService_Expecter) GetUser(ctx interface{}, id interface{}) *mockuserService_GetUser_Call {
+	return &mockuserService_GetUser_Call{Call: _e.mock.On("GetUser", ctx, id)}
+}
+
+func (_c *mockuserService_GetUser_Call) Run(run func(ctx context.Context, id uuid.UUID)) *mockuserService_GetUser_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uuid.UUID
+		if args[1] != nil {
+			arg1 = args[1].(uuid.UUID)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *mockuserService_GetUser_Call) Return(user *models.User, err error) *mockuserService_GetUser_Call {
+	_c.Call.Return(user, err)
+	return _c
+}
+
+func (_c *mockuserService_GetUser_Call) RunAndReturn(run func(ctx context.Context, id uuid.UUID) (*models.User, error)) *mockuserService_GetUser_Call {
 	_c.Call.Return(run)
 	return _c
 }

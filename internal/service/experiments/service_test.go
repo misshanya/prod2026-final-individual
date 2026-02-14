@@ -23,7 +23,8 @@ func TestService_CreateExperiment(t *testing.T) {
 		ownerId  uuid.UUID
 	}
 	type deps struct {
-		repo *mockrepo
+		repo        *mockrepo
+		userService *mockuserService
 	}
 	tests := []struct {
 		name    string
@@ -68,10 +69,11 @@ func TestService_CreateExperiment(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := newMockrepo(t)
-			s := New(repo)
+			userService := newMockuserService(t)
+			s := New(repo, userService)
 
 			if tt.setup != nil {
-				tt.setup(deps{repo: repo})
+				tt.setup(deps{repo: repo, userService: userService})
 			}
 
 			got, err := s.CreateExperiment(context.Background(), tt.args.flagKey, tt.args.name, tt.args.traffic, tt.args.variants, tt.args.ownerId)
@@ -88,7 +90,8 @@ func TestService_CreateExperiment(t *testing.T) {
 func TestService_GetExperiment(t *testing.T) {
 	id := uuid.New()
 	type deps struct {
-		repo *mockrepo
+		repo        *mockrepo
+		userService *mockuserService
 	}
 	tests := []struct {
 		name    string
@@ -119,9 +122,10 @@ func TestService_GetExperiment(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := newMockrepo(t)
-			s := New(repo)
+			userService := newMockuserService(t)
+			s := New(repo, userService)
 			if tt.setup != nil {
-				tt.setup(deps{repo: repo})
+				tt.setup(deps{repo: repo, userService: userService})
 			}
 			got, err := s.GetExperiment(context.Background(), tt.id)
 			if tt.wantErr {
@@ -142,7 +146,8 @@ func TestService_ListExperiments(t *testing.T) {
 		offset  int32
 	}
 	type deps struct {
-		repo *mockrepo
+		repo        *mockrepo
+		userService *mockuserService
 	}
 	tests := []struct {
 		name    string
@@ -175,9 +180,10 @@ func TestService_ListExperiments(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := newMockrepo(t)
-			s := New(repo)
+			userService := newMockuserService(t)
+			s := New(repo, userService)
 			if tt.setup != nil {
-				tt.setup(deps{repo: repo})
+				tt.setup(deps{repo: repo, userService: userService})
 			}
 			got, err := s.ListExperiments(context.Background(), tt.args.flagKey, tt.args.status, tt.args.limit, tt.args.offset)
 			if tt.wantErr {
@@ -192,15 +198,19 @@ func TestService_ListExperiments(t *testing.T) {
 
 func TestService_UpdateExperiment(t *testing.T) {
 	id := uuid.New()
+	ownerID := uuid.New()
+	callerID := ownerID // Caller is owner
 	type args struct {
-		id       uuid.UUID
-		flagKey  *string
-		name     *string
-		traffic  *int16
-		variants []models.Variant
+		id         uuid.UUID
+		name       *string
+		traffic    *int16
+		variants   *[]models.Variant
+		callerId   uuid.UUID
+		callerRole models.UserRole
 	}
 	type deps struct {
-		repo *mockrepo
+		repo        *mockrepo
+		userService *mockuserService
 	}
 	tests := []struct {
 		name    string
@@ -211,9 +221,15 @@ func TestService_UpdateExperiment(t *testing.T) {
 	}{
 		{
 			name: "success",
-			args: args{id: id, variants: []models.Variant{}},
+			args: args{
+				id:         id,
+				variants:   &[]models.Variant{},
+				callerId:   callerID,
+				callerRole: models.UserRoleExperimenter,
+			},
 			setup: func(d deps) {
-				d.repo.EXPECT().CreateNewVersion(mock.Anything, id, (*string)(nil), (*string)(nil), (*int16)(nil), []models.Variant{}).
+				d.repo.EXPECT().GetExperiment(mock.Anything, id).Return(&models.Experiment{ID: id, OwnerID: ownerID, Status: models.ExperimentStatusDraft}, nil)
+				d.repo.EXPECT().CreateNewVersion(mock.Anything, id, (*string)(nil), (*int16)(nil), mock.AnythingOfType("*[]models.Variant")).
 					Return(&models.Experiment{ID: id}, nil)
 			},
 			want:    &models.Experiment{ID: id},
@@ -221,9 +237,15 @@ func TestService_UpdateExperiment(t *testing.T) {
 		},
 		{
 			name: "error",
-			args: args{id: id, variants: []models.Variant{}},
+			args: args{
+				id:         id,
+				variants:   &[]models.Variant{},
+				callerId:   callerID,
+				callerRole: models.UserRoleExperimenter,
+			},
 			setup: func(d deps) {
-				d.repo.EXPECT().CreateNewVersion(mock.Anything, id, (*string)(nil), (*string)(nil), (*int16)(nil), []models.Variant{}).
+				d.repo.EXPECT().GetExperiment(mock.Anything, id).Return(&models.Experiment{ID: id, OwnerID: ownerID, Status: models.ExperimentStatusDraft}, nil)
+				d.repo.EXPECT().CreateNewVersion(mock.Anything, id, (*string)(nil), (*int16)(nil), mock.AnythingOfType("*[]models.Variant")).
 					Return(nil, errors.New("error"))
 			},
 			want:    nil,
@@ -233,11 +255,12 @@ func TestService_UpdateExperiment(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := newMockrepo(t)
-			s := New(repo)
+			userService := newMockuserService(t)
+			s := New(repo, userService)
 			if tt.setup != nil {
-				tt.setup(deps{repo: repo})
+				tt.setup(deps{repo: repo, userService: userService})
 			}
-			got, err := s.UpdateExperiment(context.Background(), tt.args.id, tt.args.flagKey, tt.args.name, tt.args.traffic, tt.args.variants)
+			got, err := s.UpdateExperiment(context.Background(), tt.args.id, tt.args.name, tt.args.traffic, tt.args.variants, tt.args.callerId, tt.args.callerRole)
 			if tt.wantErr {
 				assert.Error(t, err)
 			} else {
@@ -252,7 +275,8 @@ func TestService_AddApprover(t *testing.T) {
 	expID := uuid.New()
 	approverID := uuid.New()
 	type deps struct {
-		repo *mockrepo
+		repo        *mockrepo
+		userService *mockuserService
 	}
 	tests := []struct {
 		name    string
@@ -262,13 +286,22 @@ func TestService_AddApprover(t *testing.T) {
 		{
 			name: "success",
 			setup: func(d deps) {
+				d.userService.EXPECT().GetUser(mock.Anything, approverID).Return(&models.User{Role: models.UserRoleApprover}, nil)
 				d.repo.EXPECT().AddApprover(mock.Anything, expID, approverID).Return(nil)
 			},
 			wantErr: false,
 		},
 		{
-			name: "error",
+			name: "error not approver",
 			setup: func(d deps) {
+				d.userService.EXPECT().GetUser(mock.Anything, approverID).Return(&models.User{Role: models.UserRoleViewer}, nil)
+			},
+			wantErr: true,
+		},
+		{
+			name: "error repo",
+			setup: func(d deps) {
+				d.userService.EXPECT().GetUser(mock.Anything, approverID).Return(&models.User{Role: models.UserRoleApprover}, nil)
 				d.repo.EXPECT().AddApprover(mock.Anything, expID, approverID).Return(errors.New("error"))
 			},
 			wantErr: true,
@@ -277,9 +310,10 @@ func TestService_AddApprover(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := newMockrepo(t)
-			s := New(repo)
+			userService := newMockuserService(t)
+			s := New(repo, userService)
 			if tt.setup != nil {
-				tt.setup(deps{repo: repo})
+				tt.setup(deps{repo: repo, userService: userService})
 			}
 			err := s.AddApprover(context.Background(), expID, approverID)
 			if tt.wantErr {
@@ -294,7 +328,8 @@ func TestService_AddApprover(t *testing.T) {
 func TestService_SetMinApprovalsRequired(t *testing.T) {
 	id := uuid.New()
 	type deps struct {
-		repo *mockrepo
+		repo        *mockrepo
+		userService *mockuserService
 	}
 	tests := []struct {
 		name    string
@@ -319,9 +354,10 @@ func TestService_SetMinApprovalsRequired(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := newMockrepo(t)
-			s := New(repo)
+			userService := newMockuserService(t)
+			s := New(repo, userService)
 			if tt.setup != nil {
-				tt.setup(deps{repo: repo})
+				tt.setup(deps{repo: repo, userService: userService})
 			}
 			err := s.SetMinApprovalsRequired(context.Background(), id, 2)
 			if tt.wantErr {
@@ -336,7 +372,8 @@ func TestService_SetMinApprovalsRequired(t *testing.T) {
 func TestService_DeleteExperiment(t *testing.T) {
 	id := uuid.New()
 	type deps struct {
-		repo *mockrepo
+		repo        *mockrepo
+		userService *mockuserService
 	}
 	tests := []struct {
 		name    string
@@ -361,9 +398,10 @@ func TestService_DeleteExperiment(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := newMockrepo(t)
-			s := New(repo)
+			userService := newMockuserService(t)
+			s := New(repo, userService)
 			if tt.setup != nil {
-				tt.setup(deps{repo: repo})
+				tt.setup(deps{repo: repo, userService: userService})
 			}
 			err := s.DeleteExperiment(context.Background(), id)
 			if tt.wantErr {
@@ -389,7 +427,8 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 		comment    *string
 	}
 	type deps struct {
-		repo *mockrepo
+		repo        *mockrepo
+		userService *mockuserService
 	}
 	tests := []struct {
 		name    string
@@ -628,9 +667,10 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := newMockrepo(t)
-			s := New(repo)
+			userService := newMockuserService(t)
+			s := New(repo, userService)
 			if tt.setup != nil {
-				tt.setup(deps{repo: repo})
+				tt.setup(deps{repo: repo, userService: userService})
 			}
 			got, err := s.UpdateExperimentStatus(context.Background(), tt.args.id, tt.args.callerRole, tt.args.callerID, tt.args.action, tt.args.comment)
 			if tt.wantErr {

@@ -21,3 +21,6 @@ packages:
   prod3-2026/internal/service/flags:
     config:
       all: true
+  prod3-2026/internal/service/events:
+    config:
+      all: true
