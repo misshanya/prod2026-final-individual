@@ -47,4 +47,5 @@ const (
 	ActionStart   Action = "START"
 	ActionPause   Action = "PAUSE"
 	ActionFinish  Action = "FINISH"
+	ActionArchive Action = "ARCHIVE"
 )

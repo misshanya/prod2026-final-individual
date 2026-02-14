@@ -201,8 +201,7 @@ func (c *Compositor) PostExperimentsIdArchive(ctx echo.Context, id types.UUID) e
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
 		return err
 	}
-	//TODO implement me
-	panic("implement me")
+	return c.experiments.Archive(ctx, id)
 }
 
 // Flags

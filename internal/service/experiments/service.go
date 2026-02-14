@@ -207,6 +207,21 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 			return nil, err
 		}
 		return updExp, nil
+	case models.ActionArchive:
+		if exp.Status != models.ExperimentStatusFinished {
+			return nil, errorz.ErrForbidden
+		}
+
+		err = s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+		if err != nil {
+			return nil, err
+		}
+
+		updExp, err := s.repo.UpdateExperimentStatus(ctx, exp.ID, models.ExperimentStatusArchived)
+		if err != nil {
+			return nil, err
+		}
+		return updExp, nil
 	default:
 		return nil, errorz.ErrUnsupportedAction
 	}
