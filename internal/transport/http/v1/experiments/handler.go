@@ -44,13 +44,14 @@ func toV1Experiment(e *models.Experiment) *v1.Experiment {
 	}
 
 	return &v1.Experiment{
-		Id:       &id,
-		FlagKey:  &e.FlagKey,
-		Name:     &e.Name,
-		Status:   &status,
-		Traffic:  &traffic,
-		Version:  &version,
-		Variants: &variants,
+		Id:            &id,
+		FlagKey:       &e.FlagKey,
+		Name:          &e.Name,
+		Status:        &status,
+		Traffic:       &traffic,
+		Version:       &version,
+		Variants:      &variants,
+		ReviewComment: e.ReviewComment,
 	}
 }
 

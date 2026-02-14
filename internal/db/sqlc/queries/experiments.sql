@@ -81,3 +81,7 @@ ORDER BY is_control DESC, name;
 -- name: LogExperimentAction :exec
 INSERT INTO experiment_audit_log (experiment_id, user_id, action, comment)
 VALUES ($1, $2, $3, $4);
+
+-- name: GetExperimentActionLogComment :one
+SELECT comment FROM experiment_audit_log
+WHERE experiment_id = $1 AND action = 'REJECT';

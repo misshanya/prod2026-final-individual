@@ -171,6 +171,18 @@ func (q *Queries) DeleteExperiment(ctx context.Context, experimentID uuid.UUID) 
 	return result.RowsAffected(), nil
 }
 
+const getExperimentActionLogComment = `-- name: GetExperimentActionLogComment :one
+SELECT comment FROM experiment_audit_log
+WHERE experiment_id = $1 AND action = 'REJECT'
+`
+
+func (q *Queries) GetExperimentActionLogComment(ctx context.Context, experimentID uuid.UUID) (pgtype.Text, error) {
+	row := q.db.QueryRow(ctx, getExperimentActionLogComment, experimentID)
+	var comment pgtype.Text
+	err := row.Scan(&comment)
+	return comment, err
+}
+
 const getExperimentVariants = `-- name: GetExperimentVariants :many
 SELECT id, experiment_id, name, value, weight, is_control FROM experiment_variants
 WHERE experiment_id = $1

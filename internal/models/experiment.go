@@ -27,16 +27,17 @@ type Variant struct {
 }
 
 type Experiment struct {
-	ID           uuid.UUID // айдишник конкретной версии эксперимента
-	ExperimentID uuid.UUID // айдишник самого эксперимента
-	FlagKey      string
-	OwnerID      uuid.UUID
-	Name         string
-	Status       ExperimentStatus
-	Version      int32
-	Traffic      int16
-	Targeting    string // DSL-выражение
-	Variants     []Variant
+	ID            uuid.UUID // айдишник конкретной версии эксперимента
+	ExperimentID  uuid.UUID // айдишник самого эксперимента
+	FlagKey       string
+	OwnerID       uuid.UUID
+	Name          string
+	Status        ExperimentStatus
+	Version       int32
+	Traffic       int16
+	Targeting     string // DSL-выражение
+	Variants      []Variant
+	ReviewComment *string // коммент в случае отклонения на ревью
 }
 
 type Action string

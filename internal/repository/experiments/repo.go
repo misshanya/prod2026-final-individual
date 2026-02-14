@@ -3,6 +3,7 @@ package experiments
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"prod3-2026/internal/db/sqlc/storage"
 	"prod3-2026/internal/errorz"
 	"prod3-2026/internal/models"
@@ -91,7 +92,20 @@ func (r *Repo) GetExperiment(ctx context.Context, id uuid.UUID) (*models.Experim
 		return nil, err
 	}
 
-	return toModelExperiment(exp, toModelVariants(variants)), nil
+	expModel := toModelExperiment(exp, toModelVariants(variants))
+
+	if expModel.Status == models.ExperimentStatusRejected {
+		comment, err := r.q.GetExperimentActionLogComment(ctx, exp.ID)
+		if err != nil {
+			slog.Default().Error("failed to get experiment action log comment", "err", err.Error())
+		} else {
+			if comment.Valid {
+				expModel.ReviewComment = &comment.String
+			}
+		}
+	}
+
+	return expModel, nil
 }
 
 func (r *Repo) ListExperiments(ctx context.Context, flagKey *string, status *models.ExperimentStatus, limit, offset int32) ([]models.Experiment, error) {

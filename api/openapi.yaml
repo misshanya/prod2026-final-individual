@@ -231,6 +231,9 @@ components:
           description: "Версия эксперимента"
           x-oapi-codegen-extra-tags:
             validate: gte=1
+        reviewComment:
+          type: string
+          description: коммент в случае отклонения эксперимента на ревью
 
     CreateExperimentRequest:
       type: object
