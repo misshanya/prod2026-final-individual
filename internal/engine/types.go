@@ -1,6 +1,9 @@
 package engine
 
-import "github.com/google/uuid"
+import (
+	"github.com/expr-lang/expr/vm"
+	"github.com/google/uuid"
+)
 
 type Configuration struct {
 	Flags map[string]FlagConfig
@@ -16,6 +19,7 @@ type ExperimentConfig struct {
 	Name         string
 	Salt         string
 	TrafficLimit uint32
+	Targeting    *vm.Program
 	Variants     []VariantConfig
 }
 

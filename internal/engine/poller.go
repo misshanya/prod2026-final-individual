@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"log/slog"
 	"time"
 )
 
@@ -19,6 +20,7 @@ func (e *Engine) StartPoller(ctx context.Context) {
 		case <-ticker.C:
 			newConfig, err := e.expRepo.BuildEngineConfig(ctx)
 			if err != nil {
+				slog.Default().Error("failed to build engine config", "error", err)
 				continue
 			}
 

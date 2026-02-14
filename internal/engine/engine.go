@@ -3,6 +3,7 @@ package engine
 import (
 	"sync"
 
+	"github.com/expr-lang/expr"
 	"github.com/google/uuid"
 	"github.com/spaolacci/murmur3"
 )
@@ -22,7 +23,7 @@ func New(repo expRepo) *Engine {
 	}
 }
 
-func (e *Engine) Resolve(userKey string, flagKey string) (value string, variantId uuid.UUID, variantName string, expID *uuid.UUID) {
+func (e *Engine) Resolve(userKey string, flagKey string, attributes *map[string]any) (value string, variantId uuid.UUID, variantName string, expID *uuid.UUID) {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
 
@@ -36,6 +37,18 @@ func (e *Engine) Resolve(userKey string, flagKey string) (value string, variantI
 	value = flag.DefaultValue
 
 	for _, exp := range flag.Experiments {
+		if exp.Targeting != nil {
+			out, err := expr.Run(exp.Targeting, attributes)
+			if err != nil {
+				continue
+			}
+
+			matched, ok := out.(bool)
+			if !ok || !matched {
+				continue
+			}
+		}
+
 		hash := murmur3.Sum32([]byte(userKey + exp.Salt))
 		bucket := hash % 100
 		if bucket >= exp.TrafficLimit {

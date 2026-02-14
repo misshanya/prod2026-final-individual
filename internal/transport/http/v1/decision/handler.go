@@ -39,7 +39,7 @@ func (h *Handler) Decide(c echo.Context) error {
 	}
 
 	for _, flagKey := range req.Flags {
-		value, variantId, variantName, expID := h.engine.Resolve(req.SubjectKey, flagKey)
+		value, variantId, variantName, expID := h.engine.Resolve(req.SubjectKey, flagKey, req.SubjectAttributes)
 		decisionID := uuid.New()
 		decision := v1.Decision{
 			DecisionId: decisionID,

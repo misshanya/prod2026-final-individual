@@ -3,7 +3,7 @@ SELECT id, default_value, datatype
 FROM flags;
 
 -- name: GetActiveExperiments :many
-SELECT id, experiment_id, flag_key, traffic, name
+SELECT id, experiment_id, flag_key, traffic, name, targeting
 FROM experiments
 WHERE status = 'RUNNING';
 

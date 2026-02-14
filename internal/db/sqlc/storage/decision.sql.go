@@ -9,10 +9,11 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const getActiveExperiments = `-- name: GetActiveExperiments :many
-SELECT id, experiment_id, flag_key, traffic, name
+SELECT id, experiment_id, flag_key, traffic, name, targeting
 FROM experiments
 WHERE status = 'RUNNING'
 `
@@ -23,6 +24,7 @@ type GetActiveExperimentsRow struct {
 	FlagKey      string
 	Traffic      int16
 	Name         string
+	Targeting    pgtype.Text
 }
 
 func (q *Queries) GetActiveExperiments(ctx context.Context) ([]GetActiveExperimentsRow, error) {
@@ -40,6 +42,7 @@ func (q *Queries) GetActiveExperiments(ctx context.Context) ([]GetActiveExperime
 			&i.FlagKey,
 			&i.Traffic,
 			&i.Name,
+			&i.Targeting,
 		); err != nil {
 			return nil, err
 		}

@@ -2,8 +2,11 @@ package experiments
 
 import (
 	"context"
+	"log/slog"
+	"prod3-2026/internal/dsl"
 	"prod3-2026/internal/engine"
 
+	"github.com/expr-lang/expr"
 	"github.com/google/uuid"
 )
 
@@ -32,6 +35,15 @@ func (r *Repo) BuildEngineConfig(ctx context.Context) (*engine.Configuration, er
 			Salt:         e.ExperimentID.String(),
 			TrafficLimit: uint32(e.Traffic),
 			Variants:     make([]engine.VariantConfig, 0),
+		}
+		if e.Targeting.Valid {
+			normalized := dsl.Normalize(e.Targeting.String)
+			p, err := expr.Compile(normalized)
+			if err != nil {
+				slog.Default().Error("failed to compile expression", "error", err)
+				continue
+			}
+			exp.Targeting = p
 		}
 		tempExps[e.ID] = exp
 	}

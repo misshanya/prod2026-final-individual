@@ -331,22 +331,7 @@ components:
             validate: required
         subjectAttributes:
           type: object
-          properties:
-            country:
-              type: string
-              minLength: 2
-              maxLength: 2
-              description: ISO 3166-1 alpha-2
-              x-oapi-codegen-extra-args:
-                gte=2,lte=2
-              example: RU
-            appVersion:
-              type: number
-              format: float
-              minimum: 0
-              example: 0.1
-              x-oapi-codegen-extra-args:
-                gte=0
+          additionalProperties: true
 
         flags:
           type: array
