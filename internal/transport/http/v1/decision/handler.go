@@ -34,9 +34,7 @@ func (h *Handler) Decide(c echo.Context) error {
 		})
 	}
 
-	resp := v1.DecideResponse{
-		Decisions: make(map[string]v1.Decision),
-	}
+	resp := v1.DecideResponse{}
 
 	var errs []v1.DecisionError
 
@@ -66,7 +64,7 @@ func (h *Handler) Decide(c echo.Context) error {
 			decision.Variant = &variantName
 		}
 
-		resp.Decisions[decisionID.String()] = decision
+		resp.Decisions = append(resp.Decisions, decision)
 	}
 
 	if len(errs) > 0 {

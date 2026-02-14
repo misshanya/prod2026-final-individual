@@ -345,8 +345,8 @@ components:
       required: [ decisions ]
       properties:
         decisions:
-          type: object
-          additionalProperties:
+          type: array
+          items:
             $ref: '#/components/schemas/Decision'
         errors:
           type: array
@@ -1351,7 +1351,6 @@ paths:
       tags:
         - Runtime
       summary: Получить решение (Flag Evaluation)
-      description: Main SDK entrypoint. Must be fast.
       security: [ ]
       requestBody:
         required: true
