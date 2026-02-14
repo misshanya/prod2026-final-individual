@@ -9,11 +9,11 @@ import (
 //go:embed *
 var dist embed.FS
 
-func Handler() http.Handler {
+func Handler() (http.Handler, error) {
 	f, err := fs.Sub(dist, ".")
 	if err != nil {
-		panic(err) // TODO: return err
+		return nil, err
 	}
 
-	return http.FileServer(http.FS(f))
+	return http.FileServer(http.FS(f)), nil
 }

@@ -82,7 +82,9 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 		return nil, err
 	}
 
-	a.initEcho()
+	if err := a.initEcho(); err != nil {
+		return nil, err
+	}
 
 	jwtManager := jwt.NewManager(a.cfg.JWT.Secret, time.Hour)
 
@@ -216,7 +218,7 @@ func (a *App) migrateDB() error {
 }
 
 // initEcho sets up a new Echo instance with logger
-func (a *App) initEcho() {
+func (a *App) initEcho() error {
 	a.e = echo.New()
 	a.e.HideBanner = true
 	a.e.HidePort = true
@@ -262,7 +264,11 @@ func (a *App) initEcho() {
 		return c.JSON(http.StatusOK, spec)
 	})
 
-	uiHandler := http.StripPrefix("/api/v1/swagger", swaggerui.Handler())
+	swaggerHandler, err := swaggerui.Handler()
+	if err != nil {
+		return err
+	}
+	uiHandler := http.StripPrefix("/api/v1/swagger", swaggerHandler)
 	a.e.GET("/api/v1/swagger/*", echo.WrapHandler(uiHandler))
 	a.e.GET("/api/v1/swagger", func(c echo.Context) error {
 		return c.Redirect(http.StatusMovedPermanently, "/api/v1/swagger/")
@@ -270,6 +276,8 @@ func (a *App) initEcho() {
 
 	a.e.GET("/metrics", echo.WrapHandler(promhttp.Handler()))
 	a.e.Use(echoprometheus.NewMiddleware("echo"))
+
+	return nil
 }
 
 // initValkey sets up a connection to cache
