@@ -134,7 +134,7 @@ func (r *Repo) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, status 
 	return toModelExperiment(exp, toModelVariants(variants)), nil
 }
 
-func (r *Repo) CreateNewVersion(ctx context.Context, parentID uuid.UUID, flagKey, name *string, traffic *int16, variants []models.Variant) (*models.Experiment, error) {
+func (r *Repo) CreateNewVersion(ctx context.Context, parentID uuid.UUID, name *string, traffic *int16, variants *[]models.Variant) (*models.Experiment, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -145,9 +145,6 @@ func (r *Repo) CreateNewVersion(ctx context.Context, parentID uuid.UUID, flagKey
 
 	arg := storage.CreateNewVersionParams{
 		ParentID: parentID,
-	}
-	if flagKey != nil {
-		arg.FlagKey = pgtype.Text{String: *flagKey, Valid: true}
 	}
 	if name != nil {
 		arg.Name = pgtype.Text{String: *name, Valid: true}
@@ -164,19 +161,31 @@ func (r *Repo) CreateNewVersion(ctx context.Context, parentID uuid.UUID, flagKey
 		return nil, err
 	}
 
-	modelVariants := make([]models.Variant, len(variants))
-	for i, v := range variants {
-		sv, err := qtx.CreateExperimentVariant(ctx, storage.CreateExperimentVariantParams{
-			ExperimentID: exp.ID,
-			Name:         v.Name,
-			Value:        v.Value,
-			Weight:       v.Weight,
-			IsControl:    v.IsControl,
-		})
+	var modelVariants []models.Variant
+	if variants != nil {
+		modelVariants = make([]models.Variant, len(*variants))
+		for i, v := range *variants {
+			sv, err := qtx.CreateExperimentVariant(ctx, storage.CreateExperimentVariantParams{
+				ExperimentID: exp.ID,
+				Name:         v.Name,
+				Value:        v.Value,
+				Weight:       v.Weight,
+				IsControl:    v.IsControl,
+			})
+			if err != nil {
+				return nil, err
+			}
+			modelVariants[i] = toModelVariant(sv)
+		}
+	} else {
+		variantsDb, err := qtx.GetExperimentVariants(ctx, exp.ExperimentID)
 		if err != nil {
 			return nil, err
 		}
-		modelVariants[i] = toModelVariant(sv)
+		modelVariants = make([]models.Variant, len(variantsDb))
+		for i, v := range variantsDb {
+			modelVariants[i] = toModelVariant(v)
+		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {

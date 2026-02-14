@@ -12,7 +12,7 @@ type repo interface {
 	CreateExperiment(ctx context.Context, flagKey, name string, traffic int16, variants []models.Variant, ownerId uuid.UUID) (*models.Experiment, error)
 	GetExperiment(ctx context.Context, id uuid.UUID) (*models.Experiment, error)
 	ListExperiments(ctx context.Context, flagKey *string, status *models.ExperimentStatus, limit, offset int32) ([]models.Experiment, error)
-	CreateNewVersion(ctx context.Context, parentID uuid.UUID, flagKey, name *string, traffic *int16, variants []models.Variant) (*models.Experiment, error)
+	CreateNewVersion(ctx context.Context, parentID uuid.UUID, name *string, traffic *int16, variants *[]models.Variant) (*models.Experiment, error)
 	UpdateExperimentStatus(ctx context.Context, id uuid.UUID, status models.ExperimentStatus) (*models.Experiment, error)
 	DeleteExperiment(ctx context.Context, id uuid.UUID) error
 	IsApproverAssigned(ctx context.Context, approverId, ownerId uuid.UUID) (bool, error)
@@ -50,8 +50,21 @@ func (s *service) ListExperiments(ctx context.Context, flagKey *string, status *
 	return s.repo.ListExperiments(ctx, flagKey, status, limit, offset)
 }
 
-func (s *service) UpdateExperiment(ctx context.Context, id uuid.UUID, flagKey, name *string, traffic *int16, variants []models.Variant) (*models.Experiment, error) {
-	return s.repo.CreateNewVersion(ctx, id, flagKey, name, traffic, variants)
+func (s *service) UpdateExperiment(ctx context.Context, id uuid.UUID, name *string, traffic *int16, variants *[]models.Variant, callerId uuid.UUID, callerRole models.UserRole) (*models.Experiment, error) {
+	exp, err := s.repo.GetExperiment(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	if exp.Status != models.ExperimentStatusDraft && exp.Status != models.ExperimentStatusRejected {
+		return nil, errorz.ErrForbidden
+	}
+
+	if callerRole != models.UserRoleAdmin && exp.OwnerID != callerId {
+		return nil, errorz.ErrForbidden
+	}
+
+	return s.repo.CreateNewVersion(ctx, id, name, traffic, variants)
 }
 
 func (s *service) AddApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error {

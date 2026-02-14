@@ -40,7 +40,7 @@ func (h *Handler) Decide(c echo.Context) error {
 
 	for _, flagKey := range req.Flags {
 		value, variantName, expID := h.engine.Resolve(req.SubjectKey, flagKey)
-		decisionID := uuid.New().String()
+		decisionID := uuid.New()
 		decision := v1.Decision{
 			DecisionId: decisionID,
 			Value:      parseValue(value),
@@ -53,7 +53,7 @@ func (h *Handler) Decide(c echo.Context) error {
 			decision.Variant = &variantName
 		}
 
-		resp.Decisions[decisionID] = decision
+		resp.Decisions[decisionID.String()] = decision
 	}
 
 	return c.JSON(http.StatusOK, resp)

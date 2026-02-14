@@ -289,7 +289,7 @@ components:
         variants:
           type: array
           items:
-            $ref: '#/components/schemas/Variant'
+            $ref: '#/components/schemas/CreateVariantRequest'
           x-oapi-codegen-extra-tags:
             validate: dive
 
@@ -322,8 +322,23 @@ components:
             validate: required
         subjectAttributes:
           type: object
-          additionalProperties: true
-          example: { "country": "RU", "appVersion": "1.0.0" }
+          properties:
+            country:
+              type: string
+              minLength: 2
+              maxLength: 2
+              description: ISO 3166-1 alpha-2
+              x-oapi-codegen-extra-args:
+                gte=2,lte=2
+              example: RU
+            appVersion:
+              type: number
+              format: float
+              minimum: 0
+              example: 0.1
+              x-oapi-codegen-extra-args:
+                gte=0
+
         flags:
           type: array
           items:
@@ -350,6 +365,7 @@ components:
             validate: required
         decisionId:
           type: string
+          format: uuid
           description: "ID решения для ивентов"
           x-oapi-codegen-extra-tags:
             validate: required
@@ -380,6 +396,7 @@ components:
             validate: required
         decisionId:
           type: string
+          format: uuid
           description: "From /decide response"
           x-oapi-codegen-extra-tags:
             validate: required

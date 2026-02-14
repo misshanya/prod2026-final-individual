@@ -37,14 +37,16 @@ INSERT INTO experiments (
 )
 SELECT 
     e.experiment_id as experiment_id,
-    COALESCE(sqlc.narg('flag_key'), e.flag_key) as flag_key,
+    e.flag_key as flag_key,
     COALESCE(sqlc.narg('name'), e.name) as name,
-    COALESCE(sqlc.narg('status'), e.status) as status,
+    'DRAFT' as status,
     e.version + 1 as version,
     COALESCE(sqlc.narg('traffic'), e.traffic) as traffic,
-    sqlc.arg('owner_id') as owner_id
+    e.owner_id as owner_id
 FROM experiments e
-WHERE e.id = sqlc.arg('parent_id')
+WHERE e.experiment_id = @parent_id::uuid
+ORDER BY e.version DESC
+LIMIT 1
 RETURNING *;
 
 -- name: UpdateExperimentStatus :one
@@ -55,7 +57,7 @@ RETURNING *;
 
 -- name: DeleteExperiment :execrows
 DELETE FROM experiments
-WHERE experiment_id = (SELECT e.experiment_id FROM experiments e WHERE e.id = $1);
+WHERE experiment_id = $1;
 
 -- name: CreateExperimentVariant :one
 INSERT INTO experiment_variants (

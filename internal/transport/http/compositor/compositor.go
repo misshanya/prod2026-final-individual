@@ -145,8 +145,7 @@ func (c *Compositor) PatchExperimentsId(ctx echo.Context, id uuid.UUID) error {
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter); err != nil {
 		return err
 	}
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
+	return c.experiments.Update(ctx, id)
 }
 
 func (c *Compositor) PostExperimentsApproversExperimenterId(ctx echo.Context, experimenterId uuid.UUID) error {

@@ -110,35 +110,27 @@ INSERT INTO experiments (
 )
 SELECT 
     e.experiment_id as experiment_id,
-    COALESCE($1, e.flag_key) as flag_key,
-    COALESCE($2, e.name) as name,
-    COALESCE($3, e.status) as status,
+    e.flag_key as flag_key,
+    COALESCE($1, e.name) as name,
+    'DRAFT' as status,
     e.version + 1 as version,
-    COALESCE($4, e.traffic) as traffic,
-    $5 as owner_id
+    COALESCE($2, e.traffic) as traffic,
+    e.owner_id as owner_id
 FROM experiments e
-WHERE e.id = $6
+WHERE e.experiment_id = $3::uuid
+ORDER BY e.version DESC
+LIMIT 1
 RETURNING id, experiment_id, flag_key, owner_id, name, status, version, traffic
 `
 
 type CreateNewVersionParams struct {
-	FlagKey  pgtype.Text
 	Name     pgtype.Text
-	Status   pgtype.Text
 	Traffic  pgtype.Int2
-	OwnerID  uuid.UUID
 	ParentID uuid.UUID
 }
 
 func (q *Queries) CreateNewVersion(ctx context.Context, arg CreateNewVersionParams) (Experiment, error) {
-	row := q.db.QueryRow(ctx, createNewVersion,
-		arg.FlagKey,
-		arg.Name,
-		arg.Status,
-		arg.Traffic,
-		arg.OwnerID,
-		arg.ParentID,
-	)
+	row := q.db.QueryRow(ctx, createNewVersion, arg.Name, arg.Traffic, arg.ParentID)
 	var i Experiment
 	err := row.Scan(
 		&i.ID,
@@ -155,11 +147,11 @@ func (q *Queries) CreateNewVersion(ctx context.Context, arg CreateNewVersionPara
 
 const deleteExperiment = `-- name: DeleteExperiment :execrows
 DELETE FROM experiments
-WHERE experiment_id = (SELECT e.experiment_id FROM experiments e WHERE e.id = $1)
+WHERE experiment_id = $1
 `
 
-func (q *Queries) DeleteExperiment(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteExperiment, id)
+func (q *Queries) DeleteExperiment(ctx context.Context, experimentID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExperiment, experimentID)
 	if err != nil {
 		return 0, err
 	}
