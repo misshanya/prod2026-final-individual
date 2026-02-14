@@ -20,6 +20,8 @@ import (
 	swaggerui "prod3-2026/pkg/swagger-ui"
 
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/labstack/echo-contrib/echoprometheus"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/valkey-io/valkey-go"
 
 	"github.com/segmentio/kafka-go"
@@ -114,6 +116,9 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 		Skipper: func(c echo.Context) bool {
 			path := c.Path()
 
+			if strings.HasSuffix(path, "/metrics") {
+				return true
+			}
 			if strings.HasSuffix(path, "/health") {
 				return true
 			}
@@ -262,6 +267,9 @@ func (a *App) initEcho() {
 	a.e.GET("/api/v1/swagger", func(c echo.Context) error {
 		return c.Redirect(http.StatusMovedPermanently, "/api/v1/swagger/")
 	})
+
+	a.e.GET("/metrics", echo.WrapHandler(promhttp.Handler()))
+	a.e.Use(echoprometheus.NewMiddleware("echo"))
 }
 
 // initValkey sets up a connection to cache
