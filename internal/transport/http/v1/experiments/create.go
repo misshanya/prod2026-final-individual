@@ -59,6 +59,12 @@ func (h *Handler) Create(c echo.Context) error {
 		weightSum += v.Weight
 		isControlExists = isControl
 	}
+	if !isControlExists {
+		return c.JSON(http.StatusBadRequest, &dto.HTTPStatus{
+			Code:    http.StatusBadRequest,
+			Message: "control variant is required",
+		})
+	}
 
 	if weightSum != req.Traffic {
 		return c.JSON(http.StatusBadRequest, &dto.HTTPStatus{
