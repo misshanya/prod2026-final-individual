@@ -225,7 +225,7 @@ func (r *Repo) FinishExperiment(ctx context.Context, id uuid.UUID, res models.Ex
 	return toModelExperiment(row, toModelVariants(variants)), nil
 }
 
-func (r *Repo) CreateNewVersion(ctx context.Context, parentID uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant) (*models.Experiment, error) {
+func (r *Repo) CreateNewVersion(ctx context.Context, parentID uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant, metrics *[]models.ExperimentMetricBind) (*models.Experiment, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -279,6 +279,28 @@ func (r *Repo) CreateNewVersion(ctx context.Context, parentID uuid.UUID, name *s
 		modelVariants = make([]models.Variant, len(variantsDb))
 		for i, v := range variantsDb {
 			modelVariants[i] = toModelVariant(v)
+		}
+	}
+
+	if metrics != nil {
+		// сбрасываем текущие метрики, связанные с экспериментом
+		err := qtx.ResetMetricsForExperiment(ctx, exp.ExperimentID)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, m := range *metrics {
+			err := qtx.BindMetricToExperiment(ctx, storage.BindMetricToExperimentParams{
+				ExperimentID: exp.ExperimentID,
+				MetricID:     m.MetricID,
+				IsPrimary:    m.IsPrimary,
+			})
+			if err != nil {
+				if dberrors.IsForeignKeyViolation(err) {
+					return nil, errorz.ErrMetricNotFound
+				}
+				return nil, err
+			}
 		}
 	}
 

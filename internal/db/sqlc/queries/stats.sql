@@ -25,3 +25,7 @@ ORDER BY em.is_primary DESC, m.name;
 INSERT INTO experiment_metrics (experiment_id, metric_id, is_primary)
 VALUES ($1, $2, $3)
 ON CONFLICT (experiment_id, metric_id) DO UPDATE SET is_primary = EXCLUDED.is_primary;
+
+-- name: ResetMetricsForExperiment :exec
+DELETE FROM experiment_metrics
+WHERE experiment_id = $1;

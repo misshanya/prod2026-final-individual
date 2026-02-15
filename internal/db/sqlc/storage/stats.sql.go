@@ -137,3 +137,13 @@ func (q *Queries) GetMetricsForExperiment(ctx context.Context, experimentID uuid
 	}
 	return items, nil
 }
+
+const resetMetricsForExperiment = `-- name: ResetMetricsForExperiment :exec
+DELETE FROM experiment_metrics
+WHERE experiment_id = $1
+`
+
+func (q *Queries) ResetMetricsForExperiment(ctx context.Context, experimentID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, resetMetricsForExperiment, experimentID)
+	return err
+}

@@ -20,7 +20,7 @@ type service interface {
 	UpdateExperimentStatus(ctx context.Context, id uuid.UUID, callerRole models.UserRole, callerID uuid.UUID, action models.Action, comment *string, result *models.ExperimentResult) (*models.Experiment, error)
 	AddApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error
 	SetMinApprovalsRequired(ctx context.Context, id uuid.UUID, minApprovals int) error
-	UpdateExperiment(ctx context.Context, id uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant, callerId uuid.UUID, callerRole models.UserRole) (*models.Experiment, error)
+	UpdateExperiment(ctx context.Context, id uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant, metrics *[]models.ExperimentMetricBind, callerId uuid.UUID, callerRole models.UserRole) (*models.Experiment, error)
 	RemoveApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error
 	GetExperimentReport(ctx context.Context, experimentId uuid.UUID, from, to time.Time) (*models.ExperimentReport, error)
 }

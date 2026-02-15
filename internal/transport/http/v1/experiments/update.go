@@ -69,9 +69,17 @@ func (h *Handler) Update(c echo.Context, id uuid.UUID) error {
 		})
 	}
 
+	metrics := make([]models.ExperimentMetricBind, len(req.Metrics))
+	for i, m := range req.Metrics {
+		metrics[i] = models.ExperimentMetricBind{
+			MetricID:  m.Id,
+			IsPrimary: m.IsPrimary,
+		}
+	}
+
 	variants = &vars
 	traffic := int16(req.Traffic)
-	updExp, err := h.service.UpdateExperiment(c.Request().Context(), id, &req.Name, &traffic, req.Targeting, variants, userId, models.UserRole(userRole))
+	updExp, err := h.service.UpdateExperiment(c.Request().Context(), id, &req.Name, &traffic, req.Targeting, variants, &metrics, userId, models.UserRole(userRole))
 	if err != nil {
 		if errors.Is(err, errorz.ErrExperimentNotFound) {
 			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{

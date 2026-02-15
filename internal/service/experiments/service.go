@@ -15,7 +15,7 @@ type repo interface {
 	CreateExperiment(ctx context.Context, flagKey, name string, traffic int16, targeting *string, variants []models.Variant, ownerId uuid.UUID, metrics []models.ExperimentMetricBind) (*models.Experiment, error)
 	GetExperiment(ctx context.Context, id uuid.UUID) (*models.Experiment, error)
 	ListExperiments(ctx context.Context, flagKey *string, status *models.ExperimentStatus, limit, offset int32) ([]models.Experiment, error)
-	CreateNewVersion(ctx context.Context, parentID uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant) (*models.Experiment, error)
+	CreateNewVersion(ctx context.Context, parentID uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant, metrics *[]models.ExperimentMetricBind) (*models.Experiment, error)
 	UpdateExperimentStatus(ctx context.Context, id uuid.UUID, status models.ExperimentStatus) (*models.Experiment, error)
 	DeleteExperiment(ctx context.Context, id uuid.UUID) error
 	IsApproverAssigned(ctx context.Context, approverId, ownerId uuid.UUID) (bool, error)
@@ -84,7 +84,7 @@ func (s *service) ListExperiments(ctx context.Context, flagKey *string, status *
 	return s.repo.ListExperiments(ctx, flagKey, status, limit, offset)
 }
 
-func (s *service) UpdateExperiment(ctx context.Context, id uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant, callerId uuid.UUID, callerRole models.UserRole) (*models.Experiment, error) {
+func (s *service) UpdateExperiment(ctx context.Context, id uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant, metrics *[]models.ExperimentMetricBind, callerId uuid.UUID, callerRole models.UserRole) (*models.Experiment, error) {
 	if targeting != nil {
 		if err := dsl.Validate(*targeting); err != nil {
 			return nil, err
@@ -133,7 +133,7 @@ func (s *service) UpdateExperiment(ctx context.Context, id uuid.UUID, name *stri
 		}
 	}
 
-	return s.repo.CreateNewVersion(ctx, id, name, traffic, targeting, variants)
+	return s.repo.CreateNewVersion(ctx, id, name, traffic, targeting, variants, metrics)
 }
 
 func (s *service) AddApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error {
