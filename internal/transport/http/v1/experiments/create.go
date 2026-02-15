@@ -36,12 +36,19 @@ func (h *Handler) Create(c echo.Context) error {
 	}
 
 	var weightSum int
+	var isControlExists bool
 	variants := make([]models.Variant, len(req.Variants))
 	for i, v := range req.Variants {
 		val := extractFlagValue(v.Value)
 		isControl := false
 		if v.IsControl != nil {
 			isControl = *v.IsControl
+		}
+		if isControl && isControlExists {
+			return c.JSON(http.StatusBadRequest, &dto.HTTPStatus{
+				Code:    http.StatusBadRequest,
+				Message: "only one control variant allowed",
+			})
 		}
 		variants[i] = models.Variant{
 			Name:      v.Name,
@@ -50,6 +57,7 @@ func (h *Handler) Create(c echo.Context) error {
 			IsControl: isControl,
 		}
 		weightSum += v.Weight
+		isControlExists = isControl
 	}
 
 	if weightSum != req.Traffic {
