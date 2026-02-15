@@ -63,6 +63,7 @@ func (h *Handler) SendEvent(c echo.Context) error {
 			DecisionID: e.DecisionId,
 			SubjectKey: e.SubjectKey,
 			Metadata:   e.Metadata,
+			Value:      e.Value,
 		}
 		err := h.service.SendCustomEvent(c.Request().Context(), event)
 		if err != nil {

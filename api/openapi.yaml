@@ -441,6 +441,9 @@ components:
         variantId:
           type: string
           format: uuid
+        value:
+          type: number
+          format: double
         metadata:
           type: object
 

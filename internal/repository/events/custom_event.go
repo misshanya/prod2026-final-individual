@@ -7,6 +7,8 @@ import (
 	"prod3-2026/internal/errorz"
 	"prod3-2026/internal/models"
 	"prod3-2026/pkg/dberrors"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func (r *repo) SendCustomEvent(ctx context.Context, event models.CustomEvent) error {
@@ -15,6 +17,9 @@ func (r *repo) SendCustomEvent(ctx context.Context, event models.CustomEvent) er
 		EventName:  event.EventName,
 		DecisionID: event.DecisionID,
 		SubjectKey: event.SubjectKey,
+	}
+	if event.Value != nil {
+		params.Value = pgtype.Float8{Float64: *event.Value, Valid: true}
 	}
 
 	if event.Metadata != nil {

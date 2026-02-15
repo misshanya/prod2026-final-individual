@@ -24,8 +24,8 @@ WHERE name = $1;
 
 -- name: SendCustomEvent :exec
 INSERT INTO custom_events (
-    id, event_name, decision_id, subject_key, metadata
+    id, event_name, decision_id, subject_key, metadata, value
 ) VALUES (
-    $1, $2, $3, $4, $5
+    $1, $2, $3, $4, $5, $6
 )
 ON CONFLICT DO NOTHING;

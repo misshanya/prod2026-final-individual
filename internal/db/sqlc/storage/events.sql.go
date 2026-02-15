@@ -87,9 +87,9 @@ func (q *Queries) ListCustomEventTypes(ctx context.Context, arg ListCustomEventT
 
 const sendCustomEvent = `-- name: SendCustomEvent :exec
 INSERT INTO custom_events (
-    id, event_name, decision_id, subject_key, metadata
+    id, event_name, decision_id, subject_key, metadata, value
 ) VALUES (
-    $1, $2, $3, $4, $5
+    $1, $2, $3, $4, $5, $6
 )
 ON CONFLICT DO NOTHING
 `
@@ -100,6 +100,7 @@ type SendCustomEventParams struct {
 	DecisionID uuid.UUID
 	SubjectKey string
 	Metadata   []byte
+	Value      pgtype.Float8
 }
 
 func (q *Queries) SendCustomEvent(ctx context.Context, arg SendCustomEventParams) error {
@@ -109,6 +110,7 @@ func (q *Queries) SendCustomEvent(ctx context.Context, arg SendCustomEventParams
 		arg.DecisionID,
 		arg.SubjectKey,
 		arg.Metadata,
+		arg.Value,
 	)
 	return err
 }

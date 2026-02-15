@@ -26,6 +26,7 @@ type CustomEvent struct {
 	SubjectKey string
 	Metadata   []byte
 	Timestamp  pgtype.Timestamptz
+	Value      pgtype.Float8
 }
 
 type EventType struct {

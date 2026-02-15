@@ -11,6 +11,7 @@ type CustomEvent struct {
 	EventName  string
 	DecisionID uuid.UUID
 	SubjectKey string
+	Value      *float64 // может не быть, если например событие button_clicked
 	Metadata   *map[string]any
 	Timestamp  time.Time
 }
