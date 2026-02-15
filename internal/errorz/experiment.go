@@ -13,5 +13,4 @@ var (
 	ErrResultRequired            = errors.New("result is required for this action")
 	ErrWinnerVariantRequired     = errors.New("winner variant is required for this action")
 	ErrExperimentVariantNotFound = errors.New("experiment variant not found")
-	ErrMetricNotFound            = errors.New("metric not found")
 )

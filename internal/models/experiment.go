@@ -61,3 +61,12 @@ type ExperimentResult struct {
 	Type            string
 	WinnerVariantID *uuid.UUID
 }
+
+type Metric struct {
+	ID          uuid.UUID
+	Key         string
+	Name        string
+	EventName   string
+	Type        string
+	Description *string
+}

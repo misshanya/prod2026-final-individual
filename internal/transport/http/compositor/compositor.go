@@ -10,6 +10,7 @@ import (
 	"prod3-2026/internal/transport/http/v1/events"
 	"prod3-2026/internal/transport/http/v1/experiments"
 	"prod3-2026/internal/transport/http/v1/flags"
+	"prod3-2026/internal/transport/http/v1/metrics"
 	"prod3-2026/internal/transport/http/v1/users"
 
 	"github.com/google/uuid"
@@ -27,11 +28,28 @@ type Compositor struct {
 	experiments      *experiments.Handler
 	decision         *decision.Handler
 	events           *events.Handler
+	metrics          *metrics.Handler
 	readinessService readinessService
 }
 
-func New(users *users.Handler, flags *flags.Handler, experiments *experiments.Handler, decision *decision.Handler, events *events.Handler, readinessService readinessService) *Compositor {
-	return &Compositor{users: users, flags: flags, experiments: experiments, decision: decision, events: events, readinessService: readinessService}
+func New(
+	users *users.Handler,
+	flags *flags.Handler,
+	experiments *experiments.Handler,
+	decision *decision.Handler,
+	events *events.Handler,
+	metrics *metrics.Handler,
+	readinessService readinessService,
+) *Compositor {
+	return &Compositor{
+		users:            users,
+		flags:            flags,
+		experiments:      experiments,
+		decision:         decision,
+		events:           events,
+		metrics:          metrics,
+		readinessService: readinessService,
+	}
 }
 
 // Health
@@ -280,4 +298,22 @@ func (c *Compositor) DeleteEventTypesName(ctx echo.Context, name string) error {
 		return err
 	}
 	return c.events.DeleteType(ctx, name)
+}
+
+// Metrics
+
+func (c *Compositor) PostMetrics(ctx echo.Context) error {
+	return c.metrics.Create(ctx)
+}
+
+func (c *Compositor) GetMetrics(ctx echo.Context, params v1.GetMetricsParams) error {
+	return c.metrics.List(ctx, params)
+}
+
+func (c *Compositor) GetMetricsId(ctx echo.Context, id types.UUID) error {
+	return c.metrics.Get(ctx, id)
+}
+
+func (c *Compositor) DeleteMetricsId(ctx echo.Context, id types.UUID) error {
+	return c.metrics.Delete(ctx, id)
 }

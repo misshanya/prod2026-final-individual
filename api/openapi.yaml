@@ -5,8 +5,7 @@ info:
   version: 1.0.0
 
 servers:
-  - url: http://localhost:8080
-    description: Local Dev
+  - url: /api/v1
 
 components:
   securitySchemes:
@@ -572,6 +571,67 @@ components:
         value: { type: number, format: double }
         rate: { type: number, format: double }
         lift: { type: number, format: double }
+
+    CreateMetricRequest:
+      type: object
+      required:
+        - key
+        - name
+        - eventName
+        - type
+      properties:
+        key:
+          type: string
+          example: "revenue"
+          x-oapi-codegen-extra-tags:
+            validate: required
+        name:
+          type: string
+          example: "Выручка"
+          x-oapi-codegen-extra-tags:
+            validate: required
+        eventName:
+          type: string
+          example: "purchase"
+          x-oapi-codegen-extra-tags:
+            validate: required
+        type:
+          type: string
+          enum: [ binomial, continuous ]
+          x-oapi-codegen-extra-tags:
+            validate: required,oneof=binomial continuous
+        description:
+          type: string
+
+    Metric:
+      type: object
+      required: [ id, key, name, eventName, type ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          example: "revenue"
+          x-oapi-codegen-extra-tags:
+            validate: required
+        name:
+          type: string
+          example: "Выручка"
+          x-oapi-codegen-extra-tags:
+            validate: required
+        eventName:
+          type: string
+          example: "purchase"
+          x-oapi-codegen-extra-tags:
+            validate: required
+        type:
+          type: string
+          enum: [ binomial, continuous ]
+          x-oapi-codegen-extra-tags:
+            validate: required,oneof=binomial continuous
+        description:
+          type: string
 
     FinishRequest:
       type: object
@@ -1568,3 +1628,109 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /metrics:
+    post:
+      tags:
+        - Analytics
+      summary: Создать метрику
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMetricRequest'
+      responses:
+        '201':
+          description: создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Metric'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      tags:
+        - Analytics
+      summary: Список метрик
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Metric'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /metrics/{id}:
+    get:
+      tags:
+        - Analytics
+      summary: Получить метрику
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Metric'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Analytics
+      summary: Удалить метрику
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204':
+          description: удалена
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'

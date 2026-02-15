@@ -33,6 +33,7 @@ func (h *Handler) GetById(c echo.Context, id uuid.UUID) error {
 }
 
 func (h *Handler) List(c echo.Context, params v1.GetExperimentsParams) error {
+	// TODO: не хардкодить, а брать из query params
 	limit := int32(100)
 	offset := int32(0)
 

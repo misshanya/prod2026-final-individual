@@ -52,6 +52,10 @@ import (
 	eventsservice "prod3-2026/internal/service/events"
 	eventshandler "prod3-2026/internal/transport/http/v1/events"
 
+	metricsrepo "prod3-2026/internal/repository/metrics"
+	metricsservice "prod3-2026/internal/service/metrics"
+	metricshandler "prod3-2026/internal/transport/http/v1/metrics"
+
 	mymiddleware "prod3-2026/internal/transport/http/middleware"
 )
 
@@ -108,19 +112,30 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 	eventsService := eventsservice.New(eventsRepo)
 	eventsHandler := eventshandler.New(eventsService)
 
+	metricsRepo := metricsrepo.New(a.dbPool)
+	metricsService := metricsservice.New(metricsRepo)
+	metricsHandler := metricshandler.New(metricsService)
+
 	readinessService := readiness.New(a.dbPool, decisionEngine)
 
-	comp := compositor.New(usersHandler, flagsHandler, experimentsHandler, decisionHandler, eventsHandler, readinessService)
+	comp := compositor.New(
+		usersHandler,
+		flagsHandler,
+		experimentsHandler,
+		decisionHandler,
+		eventsHandler,
+		metricsHandler,
+		readinessService,
+	)
 
 	authMw := mymiddleware.NewAuthMiddleware(a.cfg.JWT.Secret)
 
-	a.e.Use(authMw.HandleWithConfig(mymiddleware.AuthConfig{
+	apiGroup := a.e.Group("/api/v1")
+
+	apiGroup.Use(authMw.HandleWithConfig(mymiddleware.AuthConfig{
 		Skipper: func(c echo.Context) bool {
 			path := c.Path()
 
-			if strings.HasSuffix(path, "/metrics") {
-				return true
-			}
 			if strings.HasSuffix(path, "/health") {
 				return true
 			}
@@ -147,7 +162,7 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 		},
 	}))
 
-	v1.RegisterHandlers(a.e, comp)
+	v1.RegisterHandlers(apiGroup, comp)
 
 	_, err := usersService.CreateUser(ctx, a.cfg.Admin.Email, a.cfg.Admin.Password, models.UserRoleAdmin)
 	if err != nil && !errors.Is(err, errorz.ErrUserAlreadyExists) {
@@ -257,10 +272,8 @@ func (a *App) initEcho() error {
 	a.e.GET("/api/v1/openapi.json", func(c echo.Context) error {
 		spec, err := v1.GetSwagger()
 		if err != nil {
-			// TODO: log
 			return echo.NewHTTPError(http.StatusInternalServerError, errorz.ErrInternalServerError.Error())
 		}
-		spec.Servers = nil
 		return c.JSON(http.StatusOK, spec)
 	})
 
