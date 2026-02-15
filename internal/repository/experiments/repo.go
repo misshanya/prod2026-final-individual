@@ -79,6 +79,9 @@ func (r *Repo) CreateExperiment(ctx context.Context, flagKey, name string, traff
 			IsPrimary:    m.IsPrimary,
 		})
 		if err != nil {
+			if dberrors.IsForeignKeyViolation(err) {
+				return nil, errorz.ErrMetricNotFound
+			}
 			return nil, err
 		}
 	}

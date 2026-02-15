@@ -101,6 +101,12 @@ func (h *Handler) Create(c echo.Context) error {
 				Message: "invalid value type",
 			})
 		}
+		if errors.Is(err, errorz.ErrMetricNotFound) {
+			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
+				Code:    http.StatusNotFound,
+				Message: "one or more metrics not found",
+			})
+		}
 		slog.Default().Error("failed to create experiment", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
