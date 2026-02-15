@@ -17,7 +17,7 @@ type service interface {
 	CreateExperiment(ctx context.Context, flagKey, name string, traffic int16, targeting *string, variants []models.Variant, ownerId uuid.UUID, metrics []models.ExperimentMetricBind) (*models.Experiment, error)
 	GetExperiment(ctx context.Context, id uuid.UUID) (*models.Experiment, error)
 	ListExperiments(ctx context.Context, flagKey *string, status *models.ExperimentStatus, limit, offset int32) ([]models.Experiment, error)
-	UpdateExperimentStatus(ctx context.Context, id uuid.UUID, callerRole models.UserRole, callerID uuid.UUID, action models.Action, comment *string) (*models.Experiment, error)
+	UpdateExperimentStatus(ctx context.Context, id uuid.UUID, callerRole models.UserRole, callerID uuid.UUID, action models.Action, comment *string, result *models.ExperimentResult) (*models.Experiment, error)
 	AddApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error
 	SetMinApprovalsRequired(ctx context.Context, id uuid.UUID, minApprovals int) error
 	UpdateExperiment(ctx context.Context, id uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant, callerId uuid.UUID, callerRole models.UserRole) (*models.Experiment, error)
@@ -46,14 +46,15 @@ func toV1Experiment(e *models.Experiment) *v1.Experiment {
 	}
 
 	return &v1.Experiment{
-		Id:            &id,
-		FlagKey:       &e.FlagKey,
-		Name:          &e.Name,
-		Status:        &status,
-		Traffic:       &traffic,
-		Version:       &version,
-		Variants:      &variants,
-		ReviewComment: e.ReviewComment,
+		Id:              &id,
+		FlagKey:         &e.FlagKey,
+		Name:            &e.Name,
+		Status:          &status,
+		Traffic:         &traffic,
+		Version:         &version,
+		Variants:        &variants,
+		Comment:         e.Comment,
+		WinnerVariantID: e.WinnerVariantID,
 	}
 }
 

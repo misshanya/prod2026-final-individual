@@ -10,4 +10,6 @@ var (
 	ErrInvalidValueType       = errors.New("invalid value type")
 	ErrInvalidWeightSum       = errors.New("invalid weight sum")
 	ErrActiveExperimentExists = errors.New("active experiment already exists for the flag")
+	ErrResultRequired         = errors.New("result is required for this action")
+	ErrWinnerVariantRequired  = errors.New("winner variant is required for this action")
 )

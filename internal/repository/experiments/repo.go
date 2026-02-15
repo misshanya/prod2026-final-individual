@@ -112,7 +112,7 @@ func (r *Repo) GetExperiment(ctx context.Context, id uuid.UUID) (*models.Experim
 			slog.Default().Error("failed to get experiment action log comment", "err", err.Error())
 		} else {
 			if comment.Valid {
-				expModel.ReviewComment = &comment.String
+				expModel.Comment = &comment.String
 			}
 		}
 	}
@@ -195,6 +195,31 @@ func (r *Repo) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, status 
 	}
 
 	return toModelExperiment(exp, toModelVariants(variants)), nil
+}
+
+func (r *Repo) FinishExperiment(ctx context.Context, id uuid.UUID, res models.ExperimentResult, comment string) (*models.Experiment, error) {
+	var winnerID pgtype.UUID
+	if res.WinnerVariantID != nil {
+		winnerID = pgtype.UUID{Bytes: *res.WinnerVariantID, Valid: true}
+	}
+
+	row, err := r.q.FinishExperiment(ctx, storage.FinishExperimentParams{
+		ID:              id,
+		ResultType:      pgtype.Text{String: res.Type, Valid: true},
+		WinnerVariantID: winnerID,
+		ResultComment:   pgtype.Text{String: comment, Valid: true},
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	variants, err := r.q.GetExperimentVariants(ctx, row.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	return toModelExperiment(row, toModelVariants(variants)), nil
 }
 
 func (r *Repo) CreateNewVersion(ctx context.Context, parentID uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant) (*models.Experiment, error) {
@@ -289,7 +314,7 @@ func (r *Repo) GetActiveExperimentsCount(ctx context.Context, flagKey string) (i
 }
 
 func toModelExperiment(e storage.Experiment, variants []models.Variant) *models.Experiment {
-	return &models.Experiment{
+	res := &models.Experiment{
 		ID:           e.ID,
 		ExperimentID: e.ExperimentID,
 		FlagKey:      e.FlagKey,
@@ -300,6 +325,21 @@ func toModelExperiment(e storage.Experiment, variants []models.Variant) *models.
 		Traffic:      e.Traffic,
 		Variants:     variants,
 	}
+	if e.ResultType.Valid {
+		res.ResultType = &e.ResultType.String
+	}
+	if e.ResultComment.Valid {
+		res.Comment = &e.ResultComment.String
+	}
+	if e.WinnerVariantID.Valid {
+		uid := e.WinnerVariantID.Bytes
+		res.WinnerVariantID = (*uuid.UUID)(&uid)
+	}
+	if e.FinishedAt.Valid {
+		t := e.FinishedAt.Time
+		res.FinishedAt = &t
+	}
+	return res
 }
 
 func toModelVariant(v storage.ExperimentVariant) models.Variant {

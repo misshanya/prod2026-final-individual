@@ -24,6 +24,7 @@ type repo interface {
 	AddApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error
 	SetMinApprovalsRequired(ctx context.Context, id uuid.UUID, minApprovals int) error
 	RemoveApprover(ctx context.Context, experimenterId, approverId uuid.UUID) error
+	FinishExperiment(ctx context.Context, id uuid.UUID, result models.ExperimentResult, comment string) (*models.Experiment, error)
 	GetActiveExperimentsCount(ctx context.Context, flagKey string) (int64, error)
 	GetMetricsDefs(ctx context.Context, expID uuid.UUID) ([]models.MetricDef, error)
 	GetVariantStats(ctx context.Context, expID uuid.UUID, metricName string, from, to time.Time) ([]models.VariantStat, error)
@@ -148,7 +149,7 @@ func (s *service) SetMinApprovalsRequired(ctx context.Context, id uuid.UUID, min
 	return s.repo.SetMinApprovalsRequired(ctx, id, minApprovals)
 }
 
-func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, callerRole models.UserRole, callerID uuid.UUID, action models.Action, comment *string) (*models.Experiment, error) {
+func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, callerRole models.UserRole, callerID uuid.UUID, action models.Action, comment *string, result *models.ExperimentResult) (*models.Experiment, error) {
 	exp, err := s.repo.GetExperiment(ctx, id)
 	if err != nil {
 		return nil, err
@@ -271,15 +272,31 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 			return nil, errorz.ErrForbidden
 		}
 
+		if comment == nil || *comment == "" {
+			return nil, errorz.ErrCommentRequired
+		}
+
+		if result == nil {
+			return nil, errorz.ErrResultRequired
+		}
+
+		if result.Type == "ROLLOUT" && result.WinnerVariantID == nil {
+			return nil, errorz.ErrWinnerVariantRequired
+		}
+
 		err = s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
 		if err != nil {
 			return nil, err
 		}
 
-		updExp, err := s.repo.UpdateExperimentStatus(ctx, exp.ID, models.ExperimentStatusFinished)
+		updExp, err := s.repo.FinishExperiment(ctx, exp.ID, *result, *comment)
 		if err != nil {
 			return nil, err
 		}
+
+		// TODO: обновить дефолтное значение если rollout
+		// добавить в репу метод UpdateDefaultValue
+
 		return updExp, nil
 	case models.ActionArchive:
 		if exp.Status != models.ExperimentStatusFinished {

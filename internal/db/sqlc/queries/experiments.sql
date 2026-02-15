@@ -102,3 +102,14 @@ WHERE experiment_id = $1 AND action = 'REJECT';
 -- name: GetActiveExperimentsCount :one
 SELECT COUNT(DISTINCT experiment_id) FROM experiments
 WHERE status = 'RUNNING' OR status = 'PAUSED' AND flag_key = $1;
+
+-- name: FinishExperiment :one
+UPDATE experiments
+SET
+    status = 'FINISHED',
+    result_type = $2,
+    winner_variant_id = $3,
+    result_comment = $4,
+    finished_at = NOW()
+WHERE id = $1
+RETURNING *;

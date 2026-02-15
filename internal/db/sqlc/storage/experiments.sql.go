@@ -179,6 +179,51 @@ func (q *Queries) DeleteExperiment(ctx context.Context, experimentID uuid.UUID) 
 	return result.RowsAffected(), nil
 }
 
+const finishExperiment = `-- name: FinishExperiment :one
+UPDATE experiments
+SET
+    status = 'FINISHED',
+    result_type = $2,
+    winner_variant_id = $3,
+    result_comment = $4,
+    finished_at = NOW()
+WHERE id = $1
+RETURNING id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting, result_type, winner_variant_id, result_comment, finished_at
+`
+
+type FinishExperimentParams struct {
+	ID              uuid.UUID
+	ResultType      pgtype.Text
+	WinnerVariantID pgtype.UUID
+	ResultComment   pgtype.Text
+}
+
+func (q *Queries) FinishExperiment(ctx context.Context, arg FinishExperimentParams) (Experiment, error) {
+	row := q.db.QueryRow(ctx, finishExperiment,
+		arg.ID,
+		arg.ResultType,
+		arg.WinnerVariantID,
+		arg.ResultComment,
+	)
+	var i Experiment
+	err := row.Scan(
+		&i.ID,
+		&i.ExperimentID,
+		&i.FlagKey,
+		&i.OwnerID,
+		&i.Name,
+		&i.Status,
+		&i.Version,
+		&i.Traffic,
+		&i.Targeting,
+		&i.ResultType,
+		&i.WinnerVariantID,
+		&i.ResultComment,
+		&i.FinishedAt,
+	)
+	return i, err
+}
+
 const getActiveExperimentsCount = `-- name: GetActiveExperimentsCount :one
 SELECT COUNT(DISTINCT experiment_id) FROM experiments
 WHERE status = 'RUNNING' OR status = 'PAUSED' AND flag_key = $1

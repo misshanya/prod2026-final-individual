@@ -22,10 +22,12 @@ func TestService_CreateExperiment(t *testing.T) {
 		targeting *string
 		variants  []models.Variant
 		ownerId   uuid.UUID
+		metrics   []models.ExperimentMetricBind
 	}
 	type deps struct {
-		repo        *mockrepo
-		userService *mockuserService
+		repo         *mockrepo
+		userService  *mockuserService
+		flagsService *mockflagsService
 	}
 	tests := []struct {
 		name    string
@@ -43,9 +45,11 @@ func TestService_CreateExperiment(t *testing.T) {
 				targeting: nil,
 				variants:  []models.Variant{},
 				ownerId:   ownerID,
+				metrics:   nil,
 			},
 			setup: func(d deps) {
-				d.repo.EXPECT().CreateExperiment(mock.Anything, "key", "experiment", int16(50), (*string)(nil), []models.Variant{}, ownerID).
+				d.flagsService.EXPECT().GetFlag(mock.Anything, "key").Return(&models.Flag{Datatype: models.FlagDataTypeString}, nil)
+				d.repo.EXPECT().CreateExperiment(mock.Anything, "key", "experiment", int16(50), (*string)(nil), []models.Variant{}, ownerID, []models.ExperimentMetricBind(nil)).
 					Return(&models.Experiment{ID: uuid.New()}, nil)
 			},
 			want:    &models.Experiment{},
@@ -60,9 +64,11 @@ func TestService_CreateExperiment(t *testing.T) {
 				targeting: nil,
 				variants:  []models.Variant{},
 				ownerId:   ownerID,
+				metrics:   nil,
 			},
 			setup: func(d deps) {
-				d.repo.EXPECT().CreateExperiment(mock.Anything, "key", "experiment", int16(50), (*string)(nil), []models.Variant{}, ownerID).
+				d.flagsService.EXPECT().GetFlag(mock.Anything, "key").Return(&models.Flag{Datatype: models.FlagDataTypeString}, nil)
+				d.repo.EXPECT().CreateExperiment(mock.Anything, "key", "experiment", int16(50), (*string)(nil), []models.Variant{}, ownerID, []models.ExperimentMetricBind(nil)).
 					Return(nil, errors.New("repo error"))
 			},
 			want:    nil,
@@ -73,13 +79,14 @@ func TestService_CreateExperiment(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := newMockrepo(t)
 			userService := newMockuserService(t)
-			s := New(repo, userService)
+			flagsService := newMockflagsService(t)
+			s := New(repo, userService, flagsService)
 
 			if tt.setup != nil {
-				tt.setup(deps{repo: repo, userService: userService})
+				tt.setup(deps{repo: repo, userService: userService, flagsService: flagsService})
 			}
 
-			got, err := s.CreateExperiment(context.Background(), tt.args.flagKey, tt.args.name, tt.args.traffic, tt.args.targeting, tt.args.variants, tt.args.ownerId)
+			got, err := s.CreateExperiment(context.Background(), tt.args.flagKey, tt.args.name, tt.args.traffic, tt.args.targeting, tt.args.variants, tt.args.ownerId, tt.args.metrics)
 			if tt.wantErr {
 				assert.Error(t, err)
 			} else {
@@ -126,7 +133,8 @@ func TestService_GetExperiment(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := newMockrepo(t)
 			userService := newMockuserService(t)
-			s := New(repo, userService)
+			flagsService := newMockflagsService(t)
+			s := New(repo, userService, flagsService)
 			if tt.setup != nil {
 				tt.setup(deps{repo: repo, userService: userService})
 			}
@@ -184,7 +192,8 @@ func TestService_ListExperiments(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := newMockrepo(t)
 			userService := newMockuserService(t)
-			s := New(repo, userService)
+			flagsService := newMockflagsService(t)
+			s := New(repo, userService, flagsService)
 			if tt.setup != nil {
 				tt.setup(deps{repo: repo, userService: userService})
 			}
@@ -213,8 +222,9 @@ func TestService_UpdateExperiment(t *testing.T) {
 		callerRole models.UserRole
 	}
 	type deps struct {
-		repo        *mockrepo
-		userService *mockuserService
+		repo         *mockrepo
+		userService  *mockuserService
+		flagsService *mockflagsService
 	}
 	tests := []struct {
 		name    string
@@ -232,7 +242,8 @@ func TestService_UpdateExperiment(t *testing.T) {
 				callerRole: models.UserRoleExperimenter,
 			},
 			setup: func(d deps) {
-				d.repo.EXPECT().GetExperiment(mock.Anything, id).Return(&models.Experiment{ID: id, OwnerID: ownerID, Status: models.ExperimentStatusDraft}, nil)
+				d.repo.EXPECT().GetExperiment(mock.Anything, id).Return(&models.Experiment{ID: id, FlagKey: "key", OwnerID: ownerID, Status: models.ExperimentStatusDraft}, nil)
+				d.flagsService.EXPECT().GetFlag(mock.Anything, "key").Return(&models.Flag{Datatype: models.FlagDataTypeString}, nil)
 				d.repo.EXPECT().CreateNewVersion(mock.Anything, id, (*string)(nil), (*int16)(nil), (*string)(nil), mock.AnythingOfType("*[]models.Variant")).
 					Return(&models.Experiment{ID: id}, nil)
 			},
@@ -248,7 +259,8 @@ func TestService_UpdateExperiment(t *testing.T) {
 				callerRole: models.UserRoleExperimenter,
 			},
 			setup: func(d deps) {
-				d.repo.EXPECT().GetExperiment(mock.Anything, id).Return(&models.Experiment{ID: id, OwnerID: ownerID, Status: models.ExperimentStatusDraft}, nil)
+				d.repo.EXPECT().GetExperiment(mock.Anything, id).Return(&models.Experiment{ID: id, FlagKey: "key", OwnerID: ownerID, Status: models.ExperimentStatusDraft}, nil)
+				d.flagsService.EXPECT().GetFlag(mock.Anything, "key").Return(&models.Flag{Datatype: models.FlagDataTypeString}, nil)
 				d.repo.EXPECT().CreateNewVersion(mock.Anything, id, (*string)(nil), (*int16)(nil), (*string)(nil), mock.AnythingOfType("*[]models.Variant")).
 					Return(nil, errors.New("error"))
 			},
@@ -260,9 +272,10 @@ func TestService_UpdateExperiment(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := newMockrepo(t)
 			userService := newMockuserService(t)
-			s := New(repo, userService)
+			flagsService := newMockflagsService(t)
+			s := New(repo, userService, flagsService)
 			if tt.setup != nil {
-				tt.setup(deps{repo: repo, userService: userService})
+				tt.setup(deps{repo: repo, userService: userService, flagsService: flagsService})
 			}
 			got, err := s.UpdateExperiment(context.Background(), tt.args.id, tt.args.name, tt.args.traffic, tt.args.targeting, tt.args.variants, tt.args.callerId, tt.args.callerRole)
 			if tt.wantErr {
@@ -315,7 +328,8 @@ func TestService_AddApprover(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := newMockrepo(t)
 			userService := newMockuserService(t)
-			s := New(repo, userService)
+			flagsService := newMockflagsService(t)
+			s := New(repo, userService, flagsService)
 			if tt.setup != nil {
 				tt.setup(deps{repo: repo, userService: userService})
 			}
@@ -359,7 +373,8 @@ func TestService_SetMinApprovalsRequired(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := newMockrepo(t)
 			userService := newMockuserService(t)
-			s := New(repo, userService)
+			flagsService := newMockflagsService(t)
+			s := New(repo, userService, flagsService)
 			if tt.setup != nil {
 				tt.setup(deps{repo: repo, userService: userService})
 			}
@@ -403,7 +418,8 @@ func TestService_DeleteExperiment(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := newMockrepo(t)
 			userService := newMockuserService(t)
-			s := New(repo, userService)
+			flagsService := newMockflagsService(t)
+			s := New(repo, userService, flagsService)
 			if tt.setup != nil {
 				tt.setup(deps{repo: repo, userService: userService})
 			}
@@ -421,6 +437,7 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 	expID := uuid.New()
 	callerID := uuid.New()
 	ownerID := uuid.New()
+	winnerID := uuid.New()
 	comment := "comment"
 
 	type args struct {
@@ -428,11 +445,13 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 		callerRole models.UserRole
 		callerID   uuid.UUID
 		action     models.Action
+		result     *models.ExperimentResult
 		comment    *string
 	}
 	type deps struct {
-		repo        *mockrepo
-		userService *mockuserService
+		repo         *mockrepo
+		userService  *mockuserService
+		flagsService *mockflagsService
 	}
 	tests := []struct {
 		name    string
@@ -601,7 +620,8 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 				comment:    &comment,
 			},
 			setup: func(d deps) {
-				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, Status: models.ExperimentStatusApproved}, nil)
+				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, FlagKey: "key", Status: models.ExperimentStatusApproved}, nil)
+				d.repo.EXPECT().GetActiveExperimentsCount(mock.Anything, "key").Return(int64(0), nil)
 				d.repo.EXPECT().LogExperimentAction(mock.Anything, expID, callerID, string(models.ActionStart), &comment).Return(nil)
 				d.repo.EXPECT().UpdateExperimentStatus(mock.Anything, expID, models.ExperimentStatusRunning).Return(&models.Experiment{ID: expID, Status: models.ExperimentStatusRunning}, nil)
 			},
@@ -646,11 +666,12 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 				callerID:   callerID,
 				action:     models.ActionFinish,
 				comment:    &comment,
+				result:     &models.ExperimentResult{Type: "ROLLOUT", WinnerVariantID: &winnerID},
 			},
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, Status: models.ExperimentStatusRunning}, nil)
 				d.repo.EXPECT().LogExperimentAction(mock.Anything, expID, callerID, string(models.ActionFinish), &comment).Return(nil)
-				d.repo.EXPECT().UpdateExperimentStatus(mock.Anything, expID, models.ExperimentStatusFinished).Return(&models.Experiment{ID: expID, Status: models.ExperimentStatusFinished}, nil)
+				d.repo.EXPECT().FinishExperiment(mock.Anything, expID, models.ExperimentResult{Type: "ROLLOUT", WinnerVariantID: &winnerID}, comment).Return(&models.Experiment{ID: expID, Status: models.ExperimentStatusFinished}, nil)
 			},
 			want:    &models.Experiment{ID: expID, Status: models.ExperimentStatusFinished},
 			wantErr: false,
@@ -672,11 +693,12 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := newMockrepo(t)
 			userService := newMockuserService(t)
-			s := New(repo, userService)
+			flagsService := newMockflagsService(t)
+			s := New(repo, userService, flagsService)
 			if tt.setup != nil {
-				tt.setup(deps{repo: repo, userService: userService})
+				tt.setup(deps{repo: repo, userService: userService, flagsService: flagsService})
 			}
-			got, err := s.UpdateExperimentStatus(context.Background(), tt.args.id, tt.args.callerRole, tt.args.callerID, tt.args.action, tt.args.comment)
+			got, err := s.UpdateExperimentStatus(context.Background(), tt.args.id, tt.args.callerRole, tt.args.callerID, tt.args.action, tt.args.comment, tt.args.result)
 			if tt.wantErr {
 				assert.Error(t, err)
 				if tt.errIs != nil {

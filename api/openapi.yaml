@@ -231,14 +231,18 @@ components:
           description: "Версия эксперимента"
           x-oapi-codegen-extra-tags:
             validate: gte=1
-        reviewComment:
+        comment:
           type: string
-          description: коммент в случае отклонения эксперимента на ревью
+          description: коммент в случае отклонения эксперимента на ревью или финиша эксперимента
         metrics:
           type: array
           description: список id метрик для эксперимента
           items:
             $ref: '#/components/schemas/ExperimentMetric'
+        winnerVariantID:
+          type: string
+          format: uuid
+          description: id победившего варианта после финиша эксперимента
 
     CreateExperimentRequest:
       type: object
@@ -567,6 +571,21 @@ components:
         conversions: { type: integer }
         value: { type: number, format: double }
         rate: { type: number, format: double }
+
+    FinishRequest:
+      type: object
+      required:
+        - resultType
+        - comment
+      properties:
+        resultType:
+            type: string
+            enum: [ ROLLOUT, ROLLBACK, NO_EFFECT ]
+        winnerVariantID:
+            type: string
+            format: uuid
+        comment:
+            type: string
 
     Error:
       type: object
@@ -1338,6 +1357,12 @@ paths:
           in: path
           required: true
           schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinishRequest'
       responses:
         '200':
           description: Status changed

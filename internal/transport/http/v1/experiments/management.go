@@ -20,7 +20,7 @@ func (h *Handler) Review(c echo.Context, id uuid.UUID) error {
 	userId, _ := uuid.Parse(userIDStr)
 	userRole := c.Get(middleware.ContextKeyRole).(string)
 
-	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionSubmit, nil)
+	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionSubmit, nil, nil)
 	if err != nil {
 		if errors.Is(err, errorz.ErrExperimentNotFound) {
 			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
@@ -50,7 +50,7 @@ func (h *Handler) Approve(c echo.Context, id uuid.UUID) error {
 	userId, _ := uuid.Parse(userIDStr)
 	userRole := c.Get(middleware.ContextKeyRole).(string)
 
-	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionApprove, nil)
+	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionApprove, nil, nil)
 	if err != nil {
 		if errors.Is(err, errorz.ErrExperimentNotFound) {
 			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
@@ -90,7 +90,7 @@ func (h *Handler) Reject(c echo.Context, id uuid.UUID) error {
 		})
 	}
 
-	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionReject, req.Comment)
+	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionReject, req.Comment, nil)
 	if err != nil {
 		if errors.Is(err, errorz.ErrExperimentNotFound) {
 			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
@@ -120,7 +120,7 @@ func (h *Handler) Start(c echo.Context, id uuid.UUID) error {
 	userId, _ := uuid.Parse(userIDStr)
 	userRole := c.Get(middleware.ContextKeyRole).(string)
 
-	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionStart, nil)
+	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionStart, nil, nil)
 	if err != nil {
 		if errors.Is(err, errorz.ErrExperimentNotFound) {
 			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
@@ -156,7 +156,7 @@ func (h *Handler) Pause(c echo.Context, id uuid.UUID) error {
 	userId, _ := uuid.Parse(userIDStr)
 	userRole := c.Get(middleware.ContextKeyRole).(string)
 
-	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionPause, nil)
+	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionPause, nil, nil)
 	if err != nil {
 		if errors.Is(err, errorz.ErrExperimentNotFound) {
 			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
@@ -186,7 +186,22 @@ func (h *Handler) Finish(c echo.Context, id uuid.UUID) error {
 	userId, _ := uuid.Parse(userIDStr)
 	userRole := c.Get(middleware.ContextKeyRole).(string)
 
-	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionFinish, nil)
+	var req v1.FinishRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, err)
+	}
+	if err := h.validator.StructCtx(c.Request().Context(), &req); err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]any{
+			"errors": mappers.MapValidationErrors(err),
+		})
+	}
+
+	result := models.ExperimentResult{
+		Type:            string(req.ResultType),
+		WinnerVariantID: req.WinnerVariantID,
+	}
+
+	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionFinish, &req.Comment, &result)
 	if err != nil {
 		if errors.Is(err, errorz.ErrExperimentNotFound) {
 			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
@@ -216,7 +231,7 @@ func (h *Handler) Archive(c echo.Context, id uuid.UUID) error {
 	userId, _ := uuid.Parse(userIDStr)
 	userRole := c.Get(middleware.ContextKeyRole).(string)
 
-	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionArchive, nil)
+	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionArchive, nil, nil)
 	if err != nil {
 		if errors.Is(err, errorz.ErrExperimentNotFound) {
 			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
