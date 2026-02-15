@@ -90,6 +90,20 @@ func (r *repo) UpdateFlag(ctx context.Context, id string, defaultValue *string, 
 	return toModelFlag(f), nil
 }
 
+func (r *repo) UpdateDefaultValue(ctx context.Context, id string, defaultValue string) error {
+	err := r.q.UpdateDefaultValue(ctx, storage.UpdateDefaultValueParams{
+		ID:           id,
+		DefaultValue: defaultValue,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errorz.ErrFlagNotFound
+		}
+		return err
+	}
+	return nil
+}
+
 func (r *repo) DeleteFlag(ctx context.Context, id string) error {
 	rows, err := r.q.DeleteFlag(ctx, id)
 	if err != nil {

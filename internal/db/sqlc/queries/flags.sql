@@ -27,3 +27,8 @@ RETURNING *;
 -- name: DeleteFlag :execrows
 DELETE FROM flags
 WHERE id = $1;
+
+-- name: UpdateDefaultValue :exec
+UPDATE flags
+SET default_value = $2
+WHERE id = $1;

@@ -309,6 +309,26 @@ func (q *Queries) GetLatestExperimentVersion(ctx context.Context, experimentID u
 	return i, err
 }
 
+const getVariant = `-- name: GetVariant :one
+SELECT id, experiment_id, name, value, weight, is_control FROM experiment_variants
+WHERE id = $1
+LIMIT 1
+`
+
+func (q *Queries) GetVariant(ctx context.Context, id uuid.UUID) (ExperimentVariant, error) {
+	row := q.db.QueryRow(ctx, getVariant, id)
+	var i ExperimentVariant
+	err := row.Scan(
+		&i.ID,
+		&i.ExperimentID,
+		&i.Name,
+		&i.Value,
+		&i.Weight,
+		&i.IsControl,
+	)
+	return i, err
+}
+
 const listExperiments = `-- name: ListExperiments :many
 WITH latest_experiments AS (
     SELECT DISTINCT ON (experiment_id) id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting, result_type, winner_variant_id, result_comment, finished_at FROM experiments

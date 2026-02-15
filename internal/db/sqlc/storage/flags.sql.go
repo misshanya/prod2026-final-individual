@@ -90,6 +90,22 @@ func (q *Queries) ListFlags(ctx context.Context, arg ListFlagsParams) ([]Flag, e
 	return items, nil
 }
 
+const updateDefaultValue = `-- name: UpdateDefaultValue :exec
+UPDATE flags
+SET default_value = $2
+WHERE id = $1
+`
+
+type UpdateDefaultValueParams struct {
+	ID           string
+	DefaultValue string
+}
+
+func (q *Queries) UpdateDefaultValue(ctx context.Context, arg UpdateDefaultValueParams) error {
+	_, err := q.db.Exec(ctx, updateDefaultValue, arg.ID, arg.DefaultValue)
+	return err
+}
+
 const updateFlag = `-- name: UpdateFlag :one
 UPDATE flags
 SET

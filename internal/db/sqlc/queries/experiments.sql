@@ -113,3 +113,8 @@ SET
     finished_at = NOW()
 WHERE id = $1
 RETURNING *;
+
+-- name: GetVariant :one
+SELECT * FROM experiment_variants
+WHERE id = $1
+LIMIT 1;

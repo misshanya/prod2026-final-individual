@@ -11,6 +11,7 @@ type repo interface {
 	ListFlags(ctx context.Context, limit, offset int32) ([]*models.Flag, error)
 	UpdateFlag(ctx context.Context, id string, defaultValue *string, datatype *models.FlagDataType) (*models.Flag, error)
 	DeleteFlag(ctx context.Context, id string) error
+	UpdateDefaultValue(ctx context.Context, id string, defaultValue string) error
 }
 
 type service struct {
@@ -41,4 +42,8 @@ func (s *service) UpdateFlag(ctx context.Context, id string, defaultValue *strin
 
 func (s *service) DeleteFlag(ctx context.Context, id string) error {
 	return s.repo.DeleteFlag(ctx, id)
+}
+
+func (s *service) UpdateDefaultValue(ctx context.Context, id string, defaultValue string) error {
+	return s.repo.UpdateDefaultValue(ctx, id, defaultValue)
 }

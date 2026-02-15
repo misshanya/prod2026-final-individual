@@ -28,6 +28,7 @@ type repo interface {
 	GetActiveExperimentsCount(ctx context.Context, flagKey string) (int64, error)
 	GetMetricsDefs(ctx context.Context, expID uuid.UUID) ([]models.MetricDef, error)
 	GetVariantStats(ctx context.Context, expID uuid.UUID, metricName string, from, to time.Time) ([]models.VariantStat, error)
+	GetVariant(ctx context.Context, variantID uuid.UUID) (*models.Variant, error)
 }
 
 type userService interface {
@@ -36,6 +37,7 @@ type userService interface {
 
 type flagsService interface {
 	GetFlag(ctx context.Context, id string) (*models.Flag, error)
+	UpdateDefaultValue(ctx context.Context, id string, defaultValue string) error
 }
 
 type service struct {
@@ -294,8 +296,17 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 			return nil, err
 		}
 
-		// TODO: обновить дефолтное значение если rollout
-		// добавить в репу метод UpdateDefaultValue
+		if result.Type == "ROLLOUT" {
+			winnerValue, err := s.repo.GetVariant(ctx, *result.WinnerVariantID)
+			if err != nil {
+				return nil, err
+			}
+
+			err = s.flagsService.UpdateDefaultValue(ctx, exp.FlagKey, winnerValue.Value)
+			if err != nil {
+				return nil, err
+			}
+		}
 
 		return updExp, nil
 	case models.ActionArchive:

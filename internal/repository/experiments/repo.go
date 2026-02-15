@@ -313,6 +313,18 @@ func (r *Repo) GetActiveExperimentsCount(ctx context.Context, flagKey string) (i
 	return r.q.GetActiveExperimentsCount(ctx, flagKey)
 }
 
+func (r *Repo) GetVariant(ctx context.Context, variantID uuid.UUID) (*models.Variant, error) {
+	v, err := r.q.GetVariant(ctx, variantID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, errorz.ErrExperimentVariantNotFound
+		}
+		return nil, err
+	}
+	variantModel := toModelVariant(v)
+	return &variantModel, nil
+}
+
 func toModelExperiment(e storage.Experiment, variants []models.Variant) *models.Experiment {
 	res := &models.Experiment{
 		ID:           e.ID,
