@@ -53,6 +53,7 @@ func (h *Handler) GetReport(c echo.Context, expID uuid.UUID, params v1.GetReport
 				Conversions: &convr,
 				Rate:        &v.ConversionRate,
 				Value:       &v.AverageValue,
+				Lift:        &v.Lift,
 			}
 		}
 		respMetrics[i] = v1.MetricReport{

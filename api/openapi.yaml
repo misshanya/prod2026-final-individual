@@ -571,6 +571,7 @@ components:
         conversions: { type: integer }
         value: { type: number, format: double }
         rate: { type: number, format: double }
+        lift: { type: number, format: double }
 
     FinishRequest:
       type: object

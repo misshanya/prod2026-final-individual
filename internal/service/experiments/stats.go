@@ -25,6 +25,7 @@ func (s *service) GetExperimentReport(ctx context.Context, experimentId uuid.UUI
 			return nil, err
 		}
 
+		var controlStat *models.VariantStat
 		for j := range variantStats {
 			stat := &variantStats[j]
 			if stat.Impressions > 0 {
@@ -34,7 +35,34 @@ func (s *service) GetExperimentReport(ctx context.Context, experimentId uuid.UUI
 			if m.Type == "continuous" && stat.Conversions > 0 {
 				stat.AverageValue = stat.TotalValue / float64(stat.Conversions)
 			}
+
+			if stat.IsControl {
+				controlStat = stat
+			}
 		}
+
+		if controlStat != nil {
+			for j := range variantStats {
+				stat := &variantStats[j]
+				if stat.IsControl {
+					continue
+				}
+
+				var controlValue, variantValue float64
+				if m.Type == "continuous" {
+					controlValue = controlStat.AverageValue
+					variantValue = stat.AverageValue
+				} else {
+					controlValue = controlStat.ConversionRate
+					variantValue = stat.ConversionRate
+				}
+
+				if controlValue > 0 {
+					stat.Lift = (variantValue - controlValue) / controlValue
+				}
+			}
+		}
+
 		report.Metrics[i] = models.MetricReport{
 			MetricID:     m.ID,
 			MetricKey:    m.Key,

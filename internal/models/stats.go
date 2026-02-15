@@ -27,6 +27,8 @@ type VariantStat struct {
 
 	TotalValue   float64
 	AverageValue float64
+
+	Lift float64
 }
 
 type MetricDef struct {
