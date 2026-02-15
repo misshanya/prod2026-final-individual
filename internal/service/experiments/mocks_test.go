@@ -288,8 +288,8 @@ func (_c *mockrepo_CreateExperiment_Call) RunAndReturn(run func(ctx context.Cont
 }
 
 // CreateNewVersion provides a mock function for the type mockrepo
-func (_mock *mockrepo) CreateNewVersion(ctx context.Context, parentID uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant) (*models.Experiment, error) {
-	ret := _mock.Called(ctx, parentID, name, traffic, targeting, variants)
+func (_mock *mockrepo) CreateNewVersion(ctx context.Context, parentID uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant, metrics *[]models.ExperimentMetricBind) (*models.Experiment, error) {
+	ret := _mock.Called(ctx, parentID, name, traffic, targeting, variants, metrics)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CreateNewVersion")
@@ -297,18 +297,18 @@ func (_mock *mockrepo) CreateNewVersion(ctx context.Context, parentID uuid.UUID,
 
 	var r0 *models.Experiment
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, *string, *int16, *string, *[]models.Variant) (*models.Experiment, error)); ok {
-		return returnFunc(ctx, parentID, name, traffic, targeting, variants)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, *string, *int16, *string, *[]models.Variant, *[]models.ExperimentMetricBind) (*models.Experiment, error)); ok {
+		return returnFunc(ctx, parentID, name, traffic, targeting, variants, metrics)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, *string, *int16, *string, *[]models.Variant) *models.Experiment); ok {
-		r0 = returnFunc(ctx, parentID, name, traffic, targeting, variants)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, *string, *int16, *string, *[]models.Variant, *[]models.ExperimentMetricBind) *models.Experiment); ok {
+		r0 = returnFunc(ctx, parentID, name, traffic, targeting, variants, metrics)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*models.Experiment)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID, *string, *int16, *string, *[]models.Variant) error); ok {
-		r1 = returnFunc(ctx, parentID, name, traffic, targeting, variants)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID, *string, *int16, *string, *[]models.Variant, *[]models.ExperimentMetricBind) error); ok {
+		r1 = returnFunc(ctx, parentID, name, traffic, targeting, variants, metrics)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -327,11 +327,12 @@ type mockrepo_CreateNewVersion_Call struct {
 //   - traffic *int16
 //   - targeting *string
 //   - variants *[]models.Variant
-func (_e *mockrepo_Expecter) CreateNewVersion(ctx interface{}, parentID interface{}, name interface{}, traffic interface{}, targeting interface{}, variants interface{}) *mockrepo_CreateNewVersion_Call {
-	return &mockrepo_CreateNewVersion_Call{Call: _e.mock.On("CreateNewVersion", ctx, parentID, name, traffic, targeting, variants)}
+//   - metrics *[]models.ExperimentMetricBind
+func (_e *mockrepo_Expecter) CreateNewVersion(ctx interface{}, parentID interface{}, name interface{}, traffic interface{}, targeting interface{}, variants interface{}, metrics interface{}) *mockrepo_CreateNewVersion_Call {
+	return &mockrepo_CreateNewVersion_Call{Call: _e.mock.On("CreateNewVersion", ctx, parentID, name, traffic, targeting, variants, metrics)}
 }
 
-func (_c *mockrepo_CreateNewVersion_Call) Run(run func(ctx context.Context, parentID uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant)) *mockrepo_CreateNewVersion_Call {
+func (_c *mockrepo_CreateNewVersion_Call) Run(run func(ctx context.Context, parentID uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant, metrics *[]models.ExperimentMetricBind)) *mockrepo_CreateNewVersion_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -357,6 +358,10 @@ func (_c *mockrepo_CreateNewVersion_Call) Run(run func(ctx context.Context, pare
 		if args[5] != nil {
 			arg5 = args[5].(*[]models.Variant)
 		}
+		var arg6 *[]models.ExperimentMetricBind
+		if args[6] != nil {
+			arg6 = args[6].(*[]models.ExperimentMetricBind)
+		}
 		run(
 			arg0,
 			arg1,
@@ -364,6 +369,7 @@ func (_c *mockrepo_CreateNewVersion_Call) Run(run func(ctx context.Context, pare
 			arg3,
 			arg4,
 			arg5,
+			arg6,
 		)
 	})
 	return _c
@@ -374,7 +380,7 @@ func (_c *mockrepo_CreateNewVersion_Call) Return(experiment *models.Experiment, 
 	return _c
 }
 
-func (_c *mockrepo_CreateNewVersion_Call) RunAndReturn(run func(ctx context.Context, parentID uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant) (*models.Experiment, error)) *mockrepo_CreateNewVersion_Call {
+func (_c *mockrepo_CreateNewVersion_Call) RunAndReturn(run func(ctx context.Context, parentID uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant, metrics *[]models.ExperimentMetricBind) (*models.Experiment, error)) *mockrepo_CreateNewVersion_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -714,6 +720,74 @@ func (_c *mockrepo_GetMetricsDefs_Call) Return(metricDefs []models.MetricDef, er
 }
 
 func (_c *mockrepo_GetMetricsDefs_Call) RunAndReturn(run func(ctx context.Context, expID uuid.UUID) ([]models.MetricDef, error)) *mockrepo_GetMetricsDefs_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetVariant provides a mock function for the type mockrepo
+func (_mock *mockrepo) GetVariant(ctx context.Context, variantID uuid.UUID) (*models.Variant, error) {
+	ret := _mock.Called(ctx, variantID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetVariant")
+	}
+
+	var r0 *models.Variant
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) (*models.Variant, error)); ok {
+		return returnFunc(ctx, variantID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) *models.Variant); ok {
+		r0 = returnFunc(ctx, variantID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*models.Variant)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID) error); ok {
+		r1 = returnFunc(ctx, variantID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// mockrepo_GetVariant_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetVariant'
+type mockrepo_GetVariant_Call struct {
+	*mock.Call
+}
+
+// GetVariant is a helper method to define mock.On call
+//   - ctx context.Context
+//   - variantID uuid.UUID
+func (_e *mockrepo_Expecter) GetVariant(ctx interface{}, variantID interface{}) *mockrepo_GetVariant_Call {
+	return &mockrepo_GetVariant_Call{Call: _e.mock.On("GetVariant", ctx, variantID)}
+}
+
+func (_c *mockrepo_GetVariant_Call) Run(run func(ctx context.Context, variantID uuid.UUID)) *mockrepo_GetVariant_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uuid.UUID
+		if args[1] != nil {
+			arg1 = args[1].(uuid.UUID)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *mockrepo_GetVariant_Call) Return(variant *models.Variant, err error) *mockrepo_GetVariant_Call {
+	_c.Call.Return(variant, err)
+	return _c
+}
+
+func (_c *mockrepo_GetVariant_Call) RunAndReturn(run func(ctx context.Context, variantID uuid.UUID) (*models.Variant, error)) *mockrepo_GetVariant_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1423,6 +1497,69 @@ func (_c *mockflagsService_GetFlag_Call) Return(flag *models.Flag, err error) *m
 }
 
 func (_c *mockflagsService_GetFlag_Call) RunAndReturn(run func(ctx context.Context, id string) (*models.Flag, error)) *mockflagsService_GetFlag_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateDefaultValue provides a mock function for the type mockflagsService
+func (_mock *mockflagsService) UpdateDefaultValue(ctx context.Context, id string, defaultValue string) error {
+	ret := _mock.Called(ctx, id, defaultValue)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateDefaultValue")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) error); ok {
+		r0 = returnFunc(ctx, id, defaultValue)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// mockflagsService_UpdateDefaultValue_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateDefaultValue'
+type mockflagsService_UpdateDefaultValue_Call struct {
+	*mock.Call
+}
+
+// UpdateDefaultValue is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id string
+//   - defaultValue string
+func (_e *mockflagsService_Expecter) UpdateDefaultValue(ctx interface{}, id interface{}, defaultValue interface{}) *mockflagsService_UpdateDefaultValue_Call {
+	return &mockflagsService_UpdateDefaultValue_Call{Call: _e.mock.On("UpdateDefaultValue", ctx, id, defaultValue)}
+}
+
+func (_c *mockflagsService_UpdateDefaultValue_Call) Run(run func(ctx context.Context, id string, defaultValue string)) *mockflagsService_UpdateDefaultValue_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *mockflagsService_UpdateDefaultValue_Call) Return(err error) *mockflagsService_UpdateDefaultValue_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *mockflagsService_UpdateDefaultValue_Call) RunAndReturn(run func(ctx context.Context, id string, defaultValue string) error) *mockflagsService_UpdateDefaultValue_Call {
 	_c.Call.Return(run)
 	return _c
 }

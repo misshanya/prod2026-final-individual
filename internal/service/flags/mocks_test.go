@@ -317,6 +317,69 @@ func (_c *mockrepo_ListFlags_Call) RunAndReturn(run func(ctx context.Context, li
 	return _c
 }
 
+// UpdateDefaultValue provides a mock function for the type mockrepo
+func (_mock *mockrepo) UpdateDefaultValue(ctx context.Context, id string, defaultValue string) error {
+	ret := _mock.Called(ctx, id, defaultValue)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateDefaultValue")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) error); ok {
+		r0 = returnFunc(ctx, id, defaultValue)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// mockrepo_UpdateDefaultValue_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateDefaultValue'
+type mockrepo_UpdateDefaultValue_Call struct {
+	*mock.Call
+}
+
+// UpdateDefaultValue is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id string
+//   - defaultValue string
+func (_e *mockrepo_Expecter) UpdateDefaultValue(ctx interface{}, id interface{}, defaultValue interface{}) *mockrepo_UpdateDefaultValue_Call {
+	return &mockrepo_UpdateDefaultValue_Call{Call: _e.mock.On("UpdateDefaultValue", ctx, id, defaultValue)}
+}
+
+func (_c *mockrepo_UpdateDefaultValue_Call) Run(run func(ctx context.Context, id string, defaultValue string)) *mockrepo_UpdateDefaultValue_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *mockrepo_UpdateDefaultValue_Call) Return(err error) *mockrepo_UpdateDefaultValue_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *mockrepo_UpdateDefaultValue_Call) RunAndReturn(run func(ctx context.Context, id string, defaultValue string) error) *mockrepo_UpdateDefaultValue_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // UpdateFlag provides a mock function for the type mockrepo
 func (_mock *mockrepo) UpdateFlag(ctx context.Context, id string, defaultValue *string, datatype *models.FlagDataType) (*models.Flag, error) {
 	ret := _mock.Called(ctx, id, defaultValue, datatype)
