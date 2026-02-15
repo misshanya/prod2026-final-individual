@@ -273,6 +273,10 @@ func (r *Repo) LogExperimentAction(ctx context.Context, experimentID uuid.UUID, 
 	return r.q.LogExperimentAction(ctx, params)
 }
 
+func (r *Repo) GetActiveExperimentsCount(ctx context.Context, flagKey string) (int64, error) {
+	return r.q.GetActiveExperimentsCount(ctx, flagKey)
+}
+
 func toModelExperiment(e storage.Experiment, variants []models.Variant) *models.Experiment {
 	return &models.Experiment{
 		ID:           e.ID,

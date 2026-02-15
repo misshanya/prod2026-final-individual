@@ -23,6 +23,7 @@ type repo interface {
 	AddApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error
 	SetMinApprovalsRequired(ctx context.Context, id uuid.UUID, minApprovals int) error
 	RemoveApprover(ctx context.Context, experimenterId, approverId uuid.UUID) error
+	GetActiveExperimentsCount(ctx context.Context, flagKey string) (int64, error)
 }
 
 type userService interface {
@@ -227,6 +228,14 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 	case models.ActionStart:
 		if exp.Status != models.ExperimentStatusApproved && callerRole != models.UserRoleAdmin {
 			return nil, errorz.ErrForbidden
+		}
+
+		count, err := s.repo.GetActiveExperimentsCount(ctx, exp.FlagKey)
+		if err != nil {
+			return nil, err
+		}
+		if count > 0 {
+			return nil, errorz.ErrActiveExperimentExists
 		}
 
 		err = s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)

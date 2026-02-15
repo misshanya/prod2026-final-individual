@@ -171,6 +171,18 @@ func (q *Queries) DeleteExperiment(ctx context.Context, experimentID uuid.UUID) 
 	return result.RowsAffected(), nil
 }
 
+const getActiveExperimentsCount = `-- name: GetActiveExperimentsCount :one
+SELECT COUNT(DISTINCT experiment_id) FROM experiments
+WHERE status = 'RUNNING' OR status = 'PAUSED' AND flag_key = $1
+`
+
+func (q *Queries) GetActiveExperimentsCount(ctx context.Context, flagKey string) (int64, error) {
+	row := q.db.QueryRow(ctx, getActiveExperimentsCount, flagKey)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const getExperimentActionLogComment = `-- name: GetExperimentActionLogComment :one
 SELECT comment FROM experiment_audit_log
 WHERE experiment_id = $1 AND action = 'REJECT'

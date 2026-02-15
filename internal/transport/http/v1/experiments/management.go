@@ -134,6 +134,12 @@ func (h *Handler) Start(c echo.Context, id uuid.UUID) error {
 				Message: "Forbidden",
 			})
 		}
+		if errors.Is(err, errorz.ErrActiveExperimentExists) {
+			return c.JSON(http.StatusConflict, &dto.HTTPStatus{
+				Code:    http.StatusConflict,
+				Message: "Active experiment already exists for this flag",
+			})
+		}
 		slog.Default().Error("failed to start exp", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,

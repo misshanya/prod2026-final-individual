@@ -98,3 +98,7 @@ VALUES ($1, $2, $3, $4);
 -- name: GetExperimentActionLogComment :one
 SELECT comment FROM experiment_audit_log
 WHERE experiment_id = $1 AND action = 'REJECT';
+
+-- name: GetActiveExperimentsCount :one
+SELECT COUNT(DISTINCT experiment_id) FROM experiments
+WHERE status = 'RUNNING' OR status = 'PAUSED' AND flag_key = $1;
