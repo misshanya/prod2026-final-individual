@@ -59,7 +59,15 @@ func (h *Handler) Create(c echo.Context) error {
 		})
 	}
 
-	exp, err := h.service.CreateExperiment(c.Request().Context(), req.FlagKey, req.Name, int16(req.Traffic), req.Targeting, variants, id)
+	metrics := make([]models.ExperimentMetricBind, len(req.Metrics))
+	for i, m := range req.Metrics {
+		metrics[i] = models.ExperimentMetricBind{
+			MetricID:  m.Id,
+			IsPrimary: m.IsPrimary,
+		}
+	}
+
+	exp, err := h.service.CreateExperiment(c.Request().Context(), req.FlagKey, req.Name, int16(req.Traffic), req.Targeting, variants, id, metrics)
 	if err != nil {
 		if errors.Is(err, errorz.ErrFlagNotFound) {
 			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{

@@ -24,7 +24,7 @@ INSERT INTO experiments (
     owner_id
 ) VALUES (
     $1, $2, $3, $4, 1, $5, $6, $7
-) RETURNING id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting
+) RETURNING id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting, result_type, winner_variant_id, result_comment, finished_at
 `
 
 type CreateExperimentParams struct {
@@ -58,6 +58,10 @@ func (q *Queries) CreateExperiment(ctx context.Context, arg CreateExperimentPara
 		&i.Version,
 		&i.Traffic,
 		&i.Targeting,
+		&i.ResultType,
+		&i.WinnerVariantID,
+		&i.ResultComment,
+		&i.FinishedAt,
 	)
 	return i, err
 }
@@ -126,7 +130,7 @@ FROM experiments e
 WHERE e.experiment_id = $4::uuid
 ORDER BY e.version DESC
 LIMIT 1
-RETURNING id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting
+RETURNING id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting, result_type, winner_variant_id, result_comment, finished_at
 `
 
 type CreateNewVersionParams struct {
@@ -154,6 +158,10 @@ func (q *Queries) CreateNewVersion(ctx context.Context, arg CreateNewVersionPara
 		&i.Version,
 		&i.Traffic,
 		&i.Targeting,
+		&i.ResultType,
+		&i.WinnerVariantID,
+		&i.ResultComment,
+		&i.FinishedAt,
 	)
 	return i, err
 }
@@ -229,7 +237,7 @@ func (q *Queries) GetExperimentVariants(ctx context.Context, experimentID uuid.U
 }
 
 const getLatestExperimentVersion = `-- name: GetLatestExperimentVersion :one
-SELECT id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting FROM experiments
+SELECT id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting, result_type, winner_variant_id, result_comment, finished_at FROM experiments
 WHERE experiment_id = $1
 ORDER BY version DESC
 LIMIT 1
@@ -248,13 +256,17 @@ func (q *Queries) GetLatestExperimentVersion(ctx context.Context, experimentID u
 		&i.Version,
 		&i.Traffic,
 		&i.Targeting,
+		&i.ResultType,
+		&i.WinnerVariantID,
+		&i.ResultComment,
+		&i.FinishedAt,
 	)
 	return i, err
 }
 
 const listExperiments = `-- name: ListExperiments :many
 WITH latest_experiments AS (
-    SELECT DISTINCT ON (experiment_id) id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting FROM experiments
+    SELECT DISTINCT ON (experiment_id) id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting, result_type, winner_variant_id, result_comment, finished_at FROM experiments
     WHERE
         ($3::TEXT IS NULL OR flag_key = $3) AND
         ($4::TEXT IS NULL OR status = $4)
@@ -262,7 +274,7 @@ WITH latest_experiments AS (
     LIMIT $1 OFFSET $2
 )
 SELECT
-    le.id, le.experiment_id, le.flag_key, le.owner_id, le.name, le.status, le.version, le.traffic, le.targeting,
+    le.id, le.experiment_id, le.flag_key, le.owner_id, le.name, le.status, le.version, le.traffic, le.targeting, le.result_type, le.winner_variant_id, le.result_comment, le.finished_at,
     coalesce(
         (
             SELECT jsonb_agg(v.*)
@@ -282,16 +294,20 @@ type ListExperimentsParams struct {
 }
 
 type ListExperimentsRow struct {
-	ID           uuid.UUID
-	ExperimentID uuid.UUID
-	FlagKey      string
-	OwnerID      uuid.UUID
-	Name         string
-	Status       string
-	Version      int32
-	Traffic      int16
-	Targeting    pgtype.Text
-	Variants     []byte
+	ID              uuid.UUID
+	ExperimentID    uuid.UUID
+	FlagKey         string
+	OwnerID         uuid.UUID
+	Name            string
+	Status          string
+	Version         int32
+	Traffic         int16
+	Targeting       pgtype.Text
+	ResultType      pgtype.Text
+	WinnerVariantID pgtype.UUID
+	ResultComment   pgtype.Text
+	FinishedAt      pgtype.Timestamptz
+	Variants        []byte
 }
 
 func (q *Queries) ListExperiments(ctx context.Context, arg ListExperimentsParams) ([]ListExperimentsRow, error) {
@@ -318,6 +334,10 @@ func (q *Queries) ListExperiments(ctx context.Context, arg ListExperimentsParams
 			&i.Version,
 			&i.Traffic,
 			&i.Targeting,
+			&i.ResultType,
+			&i.WinnerVariantID,
+			&i.ResultComment,
+			&i.FinishedAt,
 			&i.Variants,
 		); err != nil {
 			return nil, err
@@ -356,7 +376,7 @@ const updateExperimentStatus = `-- name: UpdateExperimentStatus :one
 UPDATE experiments
 SET status = $2
 WHERE id = $1
-RETURNING id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting
+RETURNING id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting, result_type, winner_variant_id, result_comment, finished_at
 `
 
 type UpdateExperimentStatusParams struct {
@@ -377,6 +397,10 @@ func (q *Queries) UpdateExperimentStatus(ctx context.Context, arg UpdateExperime
 		&i.Version,
 		&i.Traffic,
 		&i.Targeting,
+		&i.ResultType,
+		&i.WinnerVariantID,
+		&i.ResultComment,
+		&i.FinishedAt,
 	)
 	return i, err
 }

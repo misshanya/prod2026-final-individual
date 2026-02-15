@@ -28,7 +28,7 @@ func New(db *pgxpool.Pool) *Repo {
 	}
 }
 
-func (r *Repo) CreateExperiment(ctx context.Context, flagKey, name string, traffic int16, targeting *string, variants []models.Variant, ownerID uuid.UUID) (*models.Experiment, error) {
+func (r *Repo) CreateExperiment(ctx context.Context, flagKey, name string, traffic int16, targeting *string, variants []models.Variant, ownerID uuid.UUID, metrics []models.ExperimentMetricBind) (*models.Experiment, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -70,6 +70,17 @@ func (r *Repo) CreateExperiment(ctx context.Context, flagKey, name string, traff
 			return nil, err
 		}
 		modelVariants[i] = toModelVariant(sv)
+	}
+
+	for _, m := range metrics {
+		err := qtx.BindMetricToExperiment(ctx, storage.BindMetricToExperimentParams{
+			ExperimentID: exp.ExperimentID,
+			MetricID:     m.MetricID,
+			IsPrimary:    m.IsPrimary,
+		})
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {

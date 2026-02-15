@@ -38,15 +38,19 @@ type EventType struct {
 }
 
 type Experiment struct {
-	ID           uuid.UUID
-	ExperimentID uuid.UUID
-	FlagKey      string
-	OwnerID      uuid.UUID
-	Name         string
-	Status       string
-	Version      int32
-	Traffic      int16
-	Targeting    pgtype.Text
+	ID              uuid.UUID
+	ExperimentID    uuid.UUID
+	FlagKey         string
+	OwnerID         uuid.UUID
+	Name            string
+	Status          string
+	Version         int32
+	Traffic         int16
+	Targeting       pgtype.Text
+	ResultType      pgtype.Text
+	WinnerVariantID pgtype.UUID
+	ResultComment   pgtype.Text
+	FinishedAt      pgtype.Timestamptz
 }
 
 type ExperimentApproval struct {
@@ -62,6 +66,12 @@ type ExperimentAuditLog struct {
 	Action       string
 	Comment      pgtype.Text
 	CreatedAt    pgtype.Timestamptz
+}
+
+type ExperimentMetric struct {
+	ExperimentID uuid.UUID
+	MetricID     uuid.UUID
+	IsPrimary    bool
 }
 
 type ExperimentVariant struct {
@@ -86,6 +96,15 @@ type Flag struct {
 	ID           string
 	DefaultValue string
 	Datatype     string
+}
+
+type Metric struct {
+	ID          uuid.UUID
+	Key         string
+	Name        string
+	EventName   string
+	Type        string
+	Description pgtype.Text
 }
 
 type User struct {

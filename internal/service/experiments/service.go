@@ -6,12 +6,13 @@ import (
 	"prod3-2026/internal/errorz"
 	"prod3-2026/internal/models"
 	"prod3-2026/internal/transport/http/mappers"
+	"time"
 
 	"github.com/google/uuid"
 )
 
 type repo interface {
-	CreateExperiment(ctx context.Context, flagKey, name string, traffic int16, targeting *string, variants []models.Variant, ownerId uuid.UUID) (*models.Experiment, error)
+	CreateExperiment(ctx context.Context, flagKey, name string, traffic int16, targeting *string, variants []models.Variant, ownerId uuid.UUID, metrics []models.ExperimentMetricBind) (*models.Experiment, error)
 	GetExperiment(ctx context.Context, id uuid.UUID) (*models.Experiment, error)
 	ListExperiments(ctx context.Context, flagKey *string, status *models.ExperimentStatus, limit, offset int32) ([]models.Experiment, error)
 	CreateNewVersion(ctx context.Context, parentID uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant) (*models.Experiment, error)
@@ -24,6 +25,8 @@ type repo interface {
 	SetMinApprovalsRequired(ctx context.Context, id uuid.UUID, minApprovals int) error
 	RemoveApprover(ctx context.Context, experimenterId, approverId uuid.UUID) error
 	GetActiveExperimentsCount(ctx context.Context, flagKey string) (int64, error)
+	GetMetricsDefs(ctx context.Context, expID uuid.UUID) ([]models.MetricDef, error)
+	GetVariantStats(ctx context.Context, expID uuid.UUID, metricName string, from, to time.Time) ([]models.VariantStat, error)
 }
 
 type userService interface {
@@ -48,7 +51,7 @@ func New(repo repo, userService userService, flagsService flagsService) *service
 	}
 }
 
-func (s *service) CreateExperiment(ctx context.Context, flagKey, name string, traffic int16, targeting *string, variants []models.Variant, ownerId uuid.UUID) (*models.Experiment, error) {
+func (s *service) CreateExperiment(ctx context.Context, flagKey, name string, traffic int16, targeting *string, variants []models.Variant, ownerId uuid.UUID, metrics []models.ExperimentMetricBind) (*models.Experiment, error) {
 	if targeting != nil {
 		if err := dsl.Validate(*targeting); err != nil {
 			return nil, err
@@ -67,7 +70,7 @@ func (s *service) CreateExperiment(ctx context.Context, flagKey, name string, tr
 		}
 	}
 
-	return s.repo.CreateExperiment(ctx, flagKey, name, traffic, targeting, variants, ownerId)
+	return s.repo.CreateExperiment(ctx, flagKey, name, traffic, targeting, variants, ownerId, metrics)
 }
 
 func (s *service) GetExperiment(ctx context.Context, id uuid.UUID) (*models.Experiment, error) {

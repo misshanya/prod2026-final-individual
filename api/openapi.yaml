@@ -234,10 +234,15 @@ components:
         reviewComment:
           type: string
           description: коммент в случае отклонения эксперимента на ревью
+        metrics:
+          type: array
+          description: список id метрик для эксперимента
+          items:
+            $ref: '#/components/schemas/ExperimentMetric'
 
     CreateExperimentRequest:
       type: object
-      required: [ name, flagKey, traffic, variants ]
+      required: [ name, flagKey, traffic, variants, metrics ]
       properties:
         name:
           type: string
@@ -260,6 +265,24 @@ components:
             $ref: '#/components/schemas/CreateVariantRequest'
           x-oapi-codegen-extra-tags:
             validate: required,dive
+        metrics:
+          type: array
+          description: список id метрик для эксперимента
+          items:
+            $ref: '#/components/schemas/ExperimentMetric'
+
+    ExperimentMetric:
+      type: object
+      required:
+         - id
+         - isPrimary
+      properties:
+        id:
+          type: string
+          format: uuid
+        isPrimary:
+          type: boolean
+          description: "Основная ли (целевая) метрика для определения победителя эксперимента"
 
     CreateVariantRequest:
       type: object
@@ -517,16 +540,33 @@ components:
       properties:
         experimentId: { type: string, format: uuid }
         generatedAt: { type: string, format: date-time }
+        metrics:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricReport'
+      
+    MetricReport:
+      type: object
+      properties:
+        metricKey: { type: string, example: "revenue" }
+        metricName: { type: string, example: "Выручка" }
+        metricType: { type: string, enum: [ binomial, continuous ] }
+        isPrimary: { type: boolean }
         variants:
           type: array
           items:
-            type: object
-            properties:
-              variantName: { type: string }
-              impressions: { type: integer }
-              conversions: { type: integer }
-              conversionRate: { type: number }
-              revenue: { type: number }
+            $ref: '#/components/schemas/VariantStats'
+    
+    VariantStats:
+      type: object
+      properties:
+        variantId: { type: string, format: uuid }
+        variantName: { type: string, example: "Treatment A" }
+        isControl: { type: boolean }
+        impressions: { type: integer }
+        conversions: { type: integer }
+        value: { type: number, format: double }
+        rate: { type: number, format: double }
 
     Error:
       type: object

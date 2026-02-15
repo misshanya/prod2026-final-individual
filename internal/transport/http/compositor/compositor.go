@@ -245,8 +245,10 @@ func (c *Compositor) DeleteFlagsKey(ctx echo.Context, key string) error {
 // Reports
 
 func (c *Compositor) GetReportsExperimentId(ctx echo.Context, experimentId uuid.UUID, params v1.GetReportsExperimentIdParams) error {
-	//TODO implement me
-	return ctx.NoContent(http.StatusNotImplemented)
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil { // TODO: allow experimenters to see reports of their experiments
+		return err
+	}
+	return c.experiments.GetReport(ctx, experimentId, params)
 }
 
 // Decide & Events

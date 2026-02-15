@@ -6,6 +6,7 @@ import (
 	"prod3-2026/internal/models"
 	v1 "prod3-2026/internal/transport/http/v1"
 	"strconv"
+	"time"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/google/uuid"
@@ -13,7 +14,7 @@ import (
 )
 
 type service interface {
-	CreateExperiment(ctx context.Context, flagKey, name string, traffic int16, targeting *string, variants []models.Variant, ownerId uuid.UUID) (*models.Experiment, error)
+	CreateExperiment(ctx context.Context, flagKey, name string, traffic int16, targeting *string, variants []models.Variant, ownerId uuid.UUID, metrics []models.ExperimentMetricBind) (*models.Experiment, error)
 	GetExperiment(ctx context.Context, id uuid.UUID) (*models.Experiment, error)
 	ListExperiments(ctx context.Context, flagKey *string, status *models.ExperimentStatus, limit, offset int32) ([]models.Experiment, error)
 	UpdateExperimentStatus(ctx context.Context, id uuid.UUID, callerRole models.UserRole, callerID uuid.UUID, action models.Action, comment *string) (*models.Experiment, error)
@@ -21,6 +22,7 @@ type service interface {
 	SetMinApprovalsRequired(ctx context.Context, id uuid.UUID, minApprovals int) error
 	UpdateExperiment(ctx context.Context, id uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant, callerId uuid.UUID, callerRole models.UserRole) (*models.Experiment, error)
 	RemoveApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error
+	GetExperimentReport(ctx context.Context, experimentId uuid.UUID, from, to time.Time) (*models.ExperimentReport, error)
 }
 
 type Handler struct {
