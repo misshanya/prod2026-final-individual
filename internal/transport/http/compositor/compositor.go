@@ -303,17 +303,28 @@ func (c *Compositor) DeleteEventTypesName(ctx echo.Context, name string) error {
 // Metrics
 
 func (c *Compositor) PostMetrics(ctx echo.Context) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
 	return c.metrics.Create(ctx)
 }
-
 func (c *Compositor) GetMetrics(ctx echo.Context, params v1.GetMetricsParams) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter, models.UserRoleApprover, models.UserRoleViewer); err != nil {
+		return err
+	}
 	return c.metrics.List(ctx, params)
 }
 
 func (c *Compositor) GetMetricsId(ctx echo.Context, id types.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter, models.UserRoleApprover, models.UserRoleViewer); err != nil {
+		return err
+	}
 	return c.metrics.Get(ctx, id)
 }
 
 func (c *Compositor) DeleteMetricsId(ctx echo.Context, id types.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
 	return c.metrics.Delete(ctx, id)
 }
