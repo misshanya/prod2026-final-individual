@@ -1,6 +1,8 @@
 image: golang:1.25
 
 stages:
+  - fmt
+  - lint
   - test
 
 variables:
@@ -11,6 +13,24 @@ cache:
   key: go-mod
   paths:
     - /go/pkg/mod
+
+format_check:
+    stage: fmt
+    script:
+      - gofmt -l .
+      - goimports -l .
+    only:
+      - branches
+      - merge_requests
+
+lint:
+    image: golangci/golangci-lint:v2.9.0
+    stage: lint
+    script:
+      - golangci-lint run
+    only:
+      - branches
+      - merge_requests
 
 go_test:
     stage: test
