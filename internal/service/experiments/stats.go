@@ -2,13 +2,22 @@ package experiments
 
 import (
 	"context"
+	"prod3-2026/internal/errorz"
 	"prod3-2026/internal/models"
 	"time"
 
 	"github.com/google/uuid"
 )
 
-func (s *service) GetExperimentReport(ctx context.Context, experimentId uuid.UUID, from, to time.Time) (*models.ExperimentReport, error) {
+func (s *service) GetExperimentReport(ctx context.Context, experimentId uuid.UUID, from, to time.Time, callerId uuid.UUID, callerRole models.UserRole) (*models.ExperimentReport, error) {
+	exp, err := s.repo.GetExperiment(ctx, experimentId)
+	if err != nil {
+		return nil, err
+	}
+	if exp.OwnerID != callerId && callerRole != models.UserRoleAdmin {
+		return nil, errorz.ErrForbidden
+	}
+
 	metrics, err := s.repo.GetMetricsDefs(ctx, experimentId)
 	if err != nil {
 		return nil, err

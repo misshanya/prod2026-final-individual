@@ -5,7 +5,9 @@ import (
 	"log/slog"
 	"net/http"
 	"prod3-2026/internal/errorz"
+	"prod3-2026/internal/models"
 	"prod3-2026/internal/transport/http/dto"
+	"prod3-2026/internal/transport/http/middleware"
 	v1 "prod3-2026/internal/transport/http/v1"
 	"time"
 
@@ -14,6 +16,10 @@ import (
 )
 
 func (h *Handler) GetReport(c echo.Context, expID uuid.UUID, params v1.GetReportsExperimentIdParams) error {
+	userIDStr := c.Get(string(middleware.ContextKeyUserID)).(string)
+	userId, _ := uuid.Parse(userIDStr)
+	userRole := c.Get(string(middleware.ContextKeyRole)).(string)
+
 	from := time.Now().AddDate(0, -1, 0)
 	to := time.Now()
 	if params.From != nil {
@@ -22,7 +28,7 @@ func (h *Handler) GetReport(c echo.Context, expID uuid.UUID, params v1.GetReport
 	if params.To != nil {
 		to = *params.To
 	}
-	report, err := h.service.GetExperimentReport(c.Request().Context(), expID, from, to)
+	report, err := h.service.GetExperimentReport(c.Request().Context(), expID, from, to, userId, models.UserRole(userRole))
 	if err != nil {
 		if errors.Is(err, errorz.ErrExperimentNotFound) {
 			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
