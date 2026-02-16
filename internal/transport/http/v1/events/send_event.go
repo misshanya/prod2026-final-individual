@@ -39,7 +39,14 @@ func (h *Handler) SendEvent(c echo.Context) error {
 			}
 			err := h.service.SendExposureEvent(c.Request().Context(), event)
 			if err != nil {
-				// тут чисто internal server error
+				if errors.Is(err, errorz.ErrExperimentVariantNotFound) || errors.Is(err, errorz.ErrExperimentNotFound) {
+					errs = append(errs, v1.EventBatchError{
+						DecisionId: e.DecisionId,
+						Name:       e.EventName,
+						Message:    err.Error(),
+					})
+					continue
+				}
 				errs = append(errs, v1.EventBatchError{
 					DecisionId: e.DecisionId,
 					Name:       e.EventName,
