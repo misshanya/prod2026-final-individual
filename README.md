@@ -16,7 +16,7 @@ cp .env.example .env
 docker-compose up -d
 ```
 
-3. Swagger UI будет доступен на 80 порту по пути /api/v1/swagger
+3. Swagger UI будет доступен на 80 порту по пути /api/v1/swagger. Prometheus метрики доступны по пути /metrics
 
 ## Структура проекта
 
