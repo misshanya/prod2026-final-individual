@@ -335,9 +335,23 @@ func (c *Compositor) DeleteMetricsId(ctx echo.Context, id types.UUID) error {
 
 // Guardrails
 
-func (c *Compositor) PostGuardrails(ctx echo.Context) error {
+func (c *Compositor) PostExperimentsExperimentIdGuardrails(ctx echo.Context, expId types.UUID) error {
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter); err != nil {
 		return err
 	}
-	return c.guardrails.Create(ctx)
+	return c.guardrails.Create(ctx, expId)
+}
+
+func (c *Compositor) GetExperimentsExperimentIdGuardrails(ctx echo.Context, experimentId types.UUID, params v1.GetExperimentsExperimentIdGuardrailsParams) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter, models.UserRoleApprover, models.UserRoleViewer); err != nil {
+		return err
+	}
+	return c.guardrails.ListGuardrailsByExperiment(ctx, experimentId, params)
+}
+
+func (c *Compositor) DeleteExperimentsExperimentIdGuardrailsId(ctx echo.Context, expId, id types.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
+	return c.guardrails.Delete(ctx, id)
 }

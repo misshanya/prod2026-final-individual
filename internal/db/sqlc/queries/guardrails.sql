@@ -3,6 +3,13 @@ INSERT INTO guardrails (experiment_id, metric_id, threshold, threshold_type, win
 VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
+-- name: ListGuardrailsByExperimentID :many
+SELECT * FROM guardrails WHERE experiment_id = $1
+LIMIT $2 OFFSET $3;
+
+-- name: DeleteGuardrail :exec
+DELETE FROM guardrails WHERE id = $1;
+
 -- name: GetActiveGuardrails :many
 SELECT
     g.id as guardrail_id,

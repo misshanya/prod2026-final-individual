@@ -6,10 +6,13 @@ import (
 	v1 "prod3-2026/internal/transport/http/v1"
 
 	"github.com/go-playground/validator/v10"
+	"github.com/google/uuid"
 )
 
 type service interface {
 	Create(ctx context.Context, gr models.GuardRail) (*models.GuardRail, error)
+	ListGuardrailsByExperiment(ctx context.Context, expID uuid.UUID, limit, offset int32) ([]*models.GuardRail, error)
+	Delete(ctx context.Context, id uuid.UUID) error
 }
 
 type Handler struct {

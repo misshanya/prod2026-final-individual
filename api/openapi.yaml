@@ -651,16 +651,12 @@ components:
     CreateGuardrailRequest:
       type: object
       required:
-        - experimentId
         - metricId
         - threshold
         - thresholdType
         - windowSeconds
         - action
       properties:
-        experimentId:
-            type: string
-            format: uuid
         metricId:
             type: string
             format: uuid
@@ -1801,11 +1797,16 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
-  /guardrails:
+  /experiments/{experimentId}/guardrails:
     post:
       tags:
         - Guardrails
       summary: Создать правило guardrail
+      parameters:
+        - name: experimentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
       requestBody:
         required: true
         content:
@@ -1828,3 +1829,72 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+    get:
+      tags:
+        - Guardrails
+      summary: Получить правила guardrail для эксперимента
+      parameters:
+        - name: experimentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+            content:
+              application/json:
+                schema:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Guardrail'
+        '400':
+            $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /experiments/{experimentId}/guardrails/{id}:
+    delete:
+      tags:
+        - Guardrails
+      summary: Удалить правило guardrail
+      parameters:
+        - name: experimentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204':
+          description: удалено
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'

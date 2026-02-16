@@ -48,6 +48,15 @@ func (q *Queries) CreateGuardrail(ctx context.Context, arg CreateGuardrailParams
 	return i, err
 }
 
+const deleteGuardrail = `-- name: DeleteGuardrail :exec
+DELETE FROM guardrails WHERE id = $1
+`
+
+func (q *Queries) DeleteGuardrail(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteGuardrail, id)
+	return err
+}
+
 const getActiveGuardrails = `-- name: GetActiveGuardrails :many
 SELECT
     g.id as guardrail_id,
@@ -97,6 +106,45 @@ func (q *Queries) GetActiveGuardrails(ctx context.Context) ([]GetActiveGuardrail
 			&i.Action,
 			&i.EventName,
 			&i.MetricType,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGuardrailsByExperimentID = `-- name: ListGuardrailsByExperimentID :many
+SELECT id, experiment_id, metric_id, threshold, threshold_type, window_seconds, action FROM guardrails WHERE experiment_id = $1
+LIMIT $2 OFFSET $3
+`
+
+type ListGuardrailsByExperimentIDParams struct {
+	ExperimentID uuid.UUID
+	Limit        int32
+	Offset       int32
+}
+
+func (q *Queries) ListGuardrailsByExperimentID(ctx context.Context, arg ListGuardrailsByExperimentIDParams) ([]Guardrail, error) {
+	rows, err := q.db.Query(ctx, listGuardrailsByExperimentID, arg.ExperimentID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Guardrail
+	for rows.Next() {
+		var i Guardrail
+		if err := rows.Scan(
+			&i.ID,
+			&i.ExperimentID,
+			&i.MetricID,
+			&i.Threshold,
+			&i.ThresholdType,
+			&i.WindowSeconds,
+			&i.Action,
 		); err != nil {
 			return nil, err
 		}

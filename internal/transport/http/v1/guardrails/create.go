@@ -10,10 +10,11 @@ import (
 	"prod3-2026/internal/transport/http/mappers"
 	v1 "prod3-2026/internal/transport/http/v1"
 
+	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
 )
 
-func (h *Handler) Create(c echo.Context) error {
+func (h *Handler) Create(c echo.Context, expId uuid.UUID) error {
 	var req v1.CreateGuardrailRequest
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, err)
@@ -25,7 +26,7 @@ func (h *Handler) Create(c echo.Context) error {
 	}
 
 	gr := models.GuardRail{
-		ExperimentID:  req.ExperimentId,
+		ExperimentID:  expId,
 		MetricID:      req.MetricId,
 		Threshold:     req.Threshold,
 		ThresholdType: string(req.ThresholdType),
