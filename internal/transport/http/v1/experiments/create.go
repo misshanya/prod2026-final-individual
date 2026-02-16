@@ -16,7 +16,7 @@ import (
 )
 
 func (h *Handler) Create(c echo.Context) error {
-	userIDStr := c.Get(middleware.ContextKeyUserID).(string)
+	userIDStr := c.Get(string(middleware.ContextKeyUserID)).(string)
 	id, err := uuid.Parse(userIDStr)
 	if err != nil {
 		return c.JSON(http.StatusUnauthorized, &dto.HTTPStatus{

@@ -16,7 +16,7 @@ import (
 )
 
 func (h *Handler) UpdateMe(c echo.Context) error {
-	userIDStr := c.Get(middleware.ContextKeyUserID).(string)
+	userIDStr := c.Get(string(middleware.ContextKeyUserID)).(string)
 	id, _ := uuid.Parse(userIDStr)
 	return h.updateCommon(c, id)
 }
@@ -26,7 +26,7 @@ func (h *Handler) UpdateUser(c echo.Context, id uuid.UUID) error {
 }
 
 func (h *Handler) updateCommon(c echo.Context, targetUserID uuid.UUID) error {
-	requesterRole := c.Get(middleware.ContextKeyRole).(string)
+	requesterRole := c.Get(string(middleware.ContextKeyRole)).(string)
 
 	var req v1.UpdateUserRequest
 	if err := c.Bind(&req); err != nil {

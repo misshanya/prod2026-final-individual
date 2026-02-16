@@ -13,7 +13,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
 	"github.com/oapi-codegen/runtime/types"
-	openapitypes "github.com/oapi-codegen/runtime/types"
 )
 
 func (h *Handler) GetExperimenter(c echo.Context, id uuid.UUID) error {
@@ -32,7 +31,7 @@ func (h *Handler) GetExperimenter(c echo.Context, id uuid.UUID) error {
 		})
 	}
 
-	email := openapitypes.Email(u.Email)
+	email := types.Email(u.Email)
 	userId := u.ID
 	role := v1.UserRole(u.Role)
 	resp := v1.Experimenter{
@@ -52,7 +51,7 @@ func (h *Handler) GetExperimenter(c echo.Context, id uuid.UUID) error {
 }
 
 func (h *Handler) GetMe(c echo.Context) error {
-	userIDStr := c.Get(middleware.ContextKeyUserID).(string)
+	userIDStr := c.Get(string(middleware.ContextKeyUserID)).(string)
 	id, err := uuid.Parse(userIDStr)
 	if err != nil {
 		return c.JSON(http.StatusUnauthorized, &dto.HTTPStatus{

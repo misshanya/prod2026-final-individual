@@ -24,10 +24,6 @@ tasks:
       - oapi-codegen -config oapi-codegen.yml api/openapi.yaml
       - sqlc generate -f internal/db/sqlc/sqlc.yaml
 
-  seed:
-    cmds:
-      - cat scripts/seed.sql | podman exec -i {{.DB_CONTAINER}} psql -U {{.DB_USER}} -d {{.DB_NAME}}
-
   reset:
     cmds:
       - task: down
@@ -42,3 +38,16 @@ tasks:
   test:
     cmds:
       - go test -v -race ./...
+
+  fmt:
+    cmds:
+      - goimports -w .
+
+  lint:
+    cmds:
+      - golangci-lint run
+
+  check:
+    cmds:
+      - task: fmt
+      - task: lint

@@ -20,16 +20,12 @@ import (
 	v1 "prod3-2026/internal/transport/http/v1"
 	swaggerui "prod3-2026/pkg/swagger-ui"
 
-	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/labstack/echo-contrib/echoprometheus"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"github.com/valkey-io/valkey-go"
-
-	"github.com/segmentio/kafka-go"
-
 	"prod3-2026/internal/config"
 	"prod3-2026/internal/db"
 	"prod3-2026/internal/transport/http/compositor"
+
+	"github.com/labstack/echo-contrib/echoprometheus"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/labstack/echo/v4"
@@ -69,10 +65,6 @@ type App struct {
 	l               *slog.Logger
 	e               *echo.Echo
 	dbPool          *pgxpool.Pool
-	s3Client        *s3.Client
-	kafkaWriter     *kafka.Writer
-	kafkaReader     *kafka.Reader
-	valkeyClient    valkey.Client
 	decisionEngine  *engine.Engine
 	guardrailWorker *guardrail.Worker
 }
@@ -267,14 +259,14 @@ func (a *App) initEcho() error {
 					slog.String("uri", v.URI),
 					slog.Int("status", v.Status),
 					slog.String("ip", v.RemoteIP),
-					slog.String("latency", time.Now().Sub(v.StartTime).String()),
+					slog.String("latency", time.Since(v.StartTime).String()),
 				)
 			} else {
 				a.l.LogAttrs(context.Background(), slog.LevelError, "REQUEST_ERROR",
 					slog.String("uri", v.URI),
 					slog.Int("status", v.Status),
 					slog.String("ip", v.RemoteIP),
-					slog.String("latency", time.Now().Sub(v.StartTime).String()),
+					slog.String("latency", time.Since(v.StartTime).String()),
 					slog.String("err", v.Error.Error()),
 				)
 			}
@@ -304,18 +296,5 @@ func (a *App) initEcho() error {
 	a.e.GET("/metrics", echo.WrapHandler(promhttp.Handler()))
 	a.e.Use(echoprometheus.NewMiddleware("echo"))
 
-	return nil
-}
-
-// initValkey sets up a connection to cache
-func (a *App) initValkey() error {
-	client, err := valkey.NewClient(valkey.ClientOption{
-		InitAddress: []string{a.cfg.Valkey.Addr},
-		Password:    a.cfg.Valkey.Password,
-	})
-	if err != nil {
-		return fmt.Errorf("failed to init Valkey connection: %w", err)
-	}
-	a.valkeyClient = client
 	return nil
 }

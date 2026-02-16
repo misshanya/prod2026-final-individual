@@ -485,7 +485,3 @@ func TestService_DeleteUser(t *testing.T) {
 		})
 	}
 }
-
-func stringPtr(s string) *string {
-	return &s
-}

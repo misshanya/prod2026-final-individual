@@ -26,9 +26,9 @@ func (h *Handler) Update(c echo.Context, id uuid.UUID) error {
 		})
 	}
 
-	userIDStr := c.Get(middleware.ContextKeyUserID).(string)
+	userIDStr := c.Get(string(middleware.ContextKeyUserID)).(string)
 	userId, _ := uuid.Parse(userIDStr)
-	userRole := c.Get(middleware.ContextKeyRole).(string)
+	userRole := c.Get(string(middleware.ContextKeyRole)).(string)
 
 	var variants *[]models.Variant
 	var weightSum int

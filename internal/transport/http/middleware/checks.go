@@ -8,7 +8,7 @@ import (
 )
 
 func EnsureRole(ctx echo.Context, allowed ...models.UserRole) error {
-	role, ok := ctx.Get(ContextKeyRole).(string)
+	role, ok := ctx.Get(string(ContextKeyRole)).(string)
 	var isAllowed bool
 	for _, allowedRole := range allowed {
 		if string(allowedRole) == role {

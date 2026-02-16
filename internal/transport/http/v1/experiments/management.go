@@ -16,9 +16,9 @@ import (
 )
 
 func (h *Handler) Review(c echo.Context, id uuid.UUID) error {
-	userIDStr := c.Get(middleware.ContextKeyUserID).(string)
+	userIDStr := c.Get(string(middleware.ContextKeyUserID)).(string)
 	userId, _ := uuid.Parse(userIDStr)
-	userRole := c.Get(middleware.ContextKeyRole).(string)
+	userRole := c.Get(string(middleware.ContextKeyRole)).(string)
 
 	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionSubmit, nil, nil)
 	if err != nil {
@@ -46,9 +46,9 @@ func (h *Handler) Review(c echo.Context, id uuid.UUID) error {
 }
 
 func (h *Handler) Approve(c echo.Context, id uuid.UUID) error {
-	userIDStr := c.Get(middleware.ContextKeyUserID).(string)
+	userIDStr := c.Get(string(middleware.ContextKeyUserID)).(string)
 	userId, _ := uuid.Parse(userIDStr)
-	userRole := c.Get(middleware.ContextKeyRole).(string)
+	userRole := c.Get(string(middleware.ContextKeyRole)).(string)
 
 	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionApprove, nil, nil)
 	if err != nil {
@@ -76,9 +76,9 @@ func (h *Handler) Approve(c echo.Context, id uuid.UUID) error {
 }
 
 func (h *Handler) Reject(c echo.Context, id uuid.UUID) error {
-	userIDStr := c.Get(middleware.ContextKeyUserID).(string)
+	userIDStr := c.Get(string(middleware.ContextKeyUserID)).(string)
 	userId, _ := uuid.Parse(userIDStr)
-	userRole := c.Get(middleware.ContextKeyRole).(string)
+	userRole := c.Get(string(middleware.ContextKeyRole)).(string)
 
 	var req v1.RejectExperimentRequest
 	if err := c.Bind(&req); err != nil {
@@ -116,9 +116,9 @@ func (h *Handler) Reject(c echo.Context, id uuid.UUID) error {
 }
 
 func (h *Handler) Start(c echo.Context, id uuid.UUID) error {
-	userIDStr := c.Get(middleware.ContextKeyUserID).(string)
+	userIDStr := c.Get(string(middleware.ContextKeyUserID)).(string)
 	userId, _ := uuid.Parse(userIDStr)
-	userRole := c.Get(middleware.ContextKeyRole).(string)
+	userRole := c.Get(string(middleware.ContextKeyRole)).(string)
 
 	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionStart, nil, nil)
 	if err != nil {
@@ -152,9 +152,9 @@ func (h *Handler) Start(c echo.Context, id uuid.UUID) error {
 }
 
 func (h *Handler) Pause(c echo.Context, id uuid.UUID) error {
-	userIDStr := c.Get(middleware.ContextKeyUserID).(string)
+	userIDStr := c.Get(string(middleware.ContextKeyUserID)).(string)
 	userId, _ := uuid.Parse(userIDStr)
-	userRole := c.Get(middleware.ContextKeyRole).(string)
+	userRole := c.Get(string(middleware.ContextKeyRole)).(string)
 
 	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionPause, nil, nil)
 	if err != nil {
@@ -182,9 +182,9 @@ func (h *Handler) Pause(c echo.Context, id uuid.UUID) error {
 }
 
 func (h *Handler) Finish(c echo.Context, id uuid.UUID) error {
-	userIDStr := c.Get(middleware.ContextKeyUserID).(string)
+	userIDStr := c.Get(string(middleware.ContextKeyUserID)).(string)
 	userId, _ := uuid.Parse(userIDStr)
-	userRole := c.Get(middleware.ContextKeyRole).(string)
+	userRole := c.Get(string(middleware.ContextKeyRole)).(string)
 
 	var req v1.FinishRequest
 	if err := c.Bind(&req); err != nil {
@@ -227,9 +227,9 @@ func (h *Handler) Finish(c echo.Context, id uuid.UUID) error {
 }
 
 func (h *Handler) Archive(c echo.Context, id uuid.UUID) error {
-	userIDStr := c.Get(middleware.ContextKeyUserID).(string)
+	userIDStr := c.Get(string(middleware.ContextKeyUserID)).(string)
 	userId, _ := uuid.Parse(userIDStr)
-	userRole := c.Get(middleware.ContextKeyRole).(string)
+	userRole := c.Get(string(middleware.ContextKeyRole)).(string)
 
 	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionArchive, nil, nil)
 	if err != nil {

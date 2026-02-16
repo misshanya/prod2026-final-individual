@@ -11,9 +11,11 @@ import (
 	"github.com/labstack/echo/v4/middleware"
 )
 
+type ContextKey string
+
 const (
-	ContextKeyUserID = "userID"
-	ContextKeyRole   = "role"
+	ContextKeyUserID ContextKey = "userID"
+	ContextKeyRole   ContextKey = "role"
 )
 
 type AuthMiddleware struct {
@@ -65,8 +67,8 @@ func (m *AuthMiddleware) HandleWithConfig(cfg AuthConfig) echo.MiddlewareFunc {
 			sub, _ := claims["sub"].(string)
 			role, _ := claims["role"].(string)
 
-			c.Set(ContextKeyUserID, sub)
-			c.Set(ContextKeyRole, role)
+			c.Set(string(ContextKeyUserID), sub)
+			c.Set(string(ContextKeyRole), role)
 
 			ctx := context.WithValue(c.Request().Context(), ContextKeyRole, role)
 			c.SetRequest(c.Request().WithContext(ctx))

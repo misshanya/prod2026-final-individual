@@ -3,6 +3,7 @@ package guardrails
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"prod3-2026/internal/db/sqlc/storage"
 	"prod3-2026/internal/errorz"
 	"prod3-2026/internal/models"
@@ -16,7 +17,11 @@ func (r *repo) Create(ctx context.Context, gr models.GuardRail) (*models.GuardRa
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() {
+		if err := tx.Rollback(ctx); err != nil && !errors.Is(err, pgx.ErrTxClosed) {
+			slog.Default().Error("failed to rollback transaction", "error", err)
+		}
+	}()
 
 	qtx := r.q.WithTx(tx)
 
