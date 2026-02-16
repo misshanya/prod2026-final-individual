@@ -15,6 +15,8 @@ import (
 
 func TestService_GetExperimentReport(t *testing.T) {
 	expID := uuid.New()
+	callerID := uuid.New()
+	ownerID := callerID
 	metricID := uuid.New()
 	from := time.Now().Add(-24 * time.Hour)
 	to := time.Now()
@@ -31,6 +33,7 @@ func TestService_GetExperimentReport(t *testing.T) {
 		{
 			name: "success",
 			setup: func(d deps) {
+				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, OwnerID: ownerID}, nil)
 				d.repo.EXPECT().GetMetricsDefs(mock.Anything, expID).Return([]models.MetricDef{
 					{ID: metricID, Key: "key", Name: "name", Type: "binomial", IsPrimary: true, EventName: "event"},
 				}, nil)
@@ -60,6 +63,7 @@ func TestService_GetExperimentReport(t *testing.T) {
 		{
 			name: "metrics error",
 			setup: func(d deps) {
+				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, OwnerID: ownerID}, nil)
 				d.repo.EXPECT().GetMetricsDefs(mock.Anything, expID).Return(nil, errors.New("error"))
 			},
 			wantErr: true,
@@ -67,6 +71,7 @@ func TestService_GetExperimentReport(t *testing.T) {
 		{
 			name: "stats error",
 			setup: func(d deps) {
+				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, OwnerID: ownerID}, nil)
 				d.repo.EXPECT().GetMetricsDefs(mock.Anything, expID).Return([]models.MetricDef{
 					{ID: metricID, Key: "key", Name: "name", Type: "binomial", IsPrimary: true, EventName: "event"},
 				}, nil)
@@ -84,7 +89,7 @@ func TestService_GetExperimentReport(t *testing.T) {
 			if tt.setup != nil {
 				tt.setup(deps{repo: repo})
 			}
-			got, err := s.GetExperimentReport(context.Background(), expID, from, to)
+			got, err := s.GetExperimentReport(context.Background(), expID, from, to, callerID, models.UserRoleExperimenter)
 			if tt.wantErr {
 				assert.Error(t, err)
 			} else {
