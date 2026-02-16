@@ -495,6 +495,8 @@ type GetEventsTypesParams struct {
 type GetExperimentsParams struct {
 	FlagKey *string           `form:"flagKey,omitempty" json:"flagKey,omitempty"`
 	Status  *ExperimentStatus `form:"status,omitempty" json:"status,omitempty"`
+	Page    *int              `form:"page,omitempty" json:"page,omitempty"`
+	Size    *int              `form:"size,omitempty" json:"size,omitempty"`
 }
 
 // GetExperimentsExperimentIdGuardrailsParams defines parameters for GetExperimentsExperimentIdGuardrails.
@@ -974,6 +976,20 @@ func (w *ServerInterfaceWrapper) GetExperiments(ctx echo.Context) error {
 	err = runtime.BindQueryParameter("form", true, false, "status", ctx.QueryParams(), &params.Status)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter status: %s", err))
+	}
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "page", ctx.QueryParams(), &params.Page)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter page: %s", err))
+	}
+
+	// ------------- Optional query parameter "size" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "size", ctx.QueryParams(), &params.Size)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter size: %s", err))
 	}
 
 	// Invoke the callback with all the unmarshaled arguments
@@ -1740,32 +1756,32 @@ var swaggerSpec = []string{
 	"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",
-	"3a05tRaT86qRIKslZjZRc+r9eFFfcPeuEq4jRGyeEJkomQRJvwyfpDp/g7Z8uN0+Q0bx2FiWTvF6l6kG",
-	"D7GS3U12O6aTTDRtOaNkKWzwaZytgp+tm1XmlLjuXwSdsxxVkQTS0ys5H4ybKJMUDFLnBULwgp2iKbGF",
-	"wJWJD3CbT0fveq/V4yCOrjPL3LPAF4v9lPux6owDFvsceV8scu6th4yn/uOA+pOoO/PxUKgbtdOdEdNk",
-	"gMtz4uycE9NG7QM/Kg7wMX6FO5K7BVzzEpjomV9A4+3pT4/s/OW5oLsEs7txWUbndM95rM++7y7hdBp6",
-	"vaBk+3+hCPypJXzmUMeFCnSIk2Bspi4PjnJ64y9S5KYj0kmd97R9Z8zZIPAk0ms21bO92XxSBn7pmf3U",
-	"EyA8eKQrUHGh4JVMGMruB+BCFlk91EHc62LJhYt7dPzsf4vkyN0hdJSTPszKipaPPliPS/o4H/ThbrpP",
-	"oQ5ux90EadPOTyVN1bHy0MgstL/QmgWNf0iVFVWvXbxYaNikgiwcLnfwiFanars7+I27k4+UTLhvnIOW",
-	"6AXlc6znJN2wHnCy+oci8P4GNcF+g1In2yc7FE20qqHHuWgUOlweie9DjY7nNodre+bbe8tWzTzi6R60",
-	"vzzqLoLoeEGrfcJhdyLBYdlGMxftGM1zfLCFy6BdHmd9oclfmfLFewqucPVAQ1p9unPA/y5LkmNwEhp8",
-	"4Bc2MkVY+MqIGRKSQtWY3e/xAW7jV5AH9H5uaLxIAEe6AlUYCkSbQaZk6PV1nqQofaQHzD0a6p/HkP/E",
-	"4oAj1KFtj2/z7fORI92zULRHOgIS8eVNYeMRWs8Q9oKONImxe2Bogs9APm/hnRSsKemiWYiekX5R9zkN",
-	"+aait7uq9YjhOMe94Kb3haCINCSPQ/vWizoMJyy723rPZQ+6SM73ErsZrB4Xifbg13jP/R5odxte7En4",
-	"DdRT9a9NJojVFaTWacUSJiwE95WP6bfJ3ed4z92W8G/gAD6injwvwgzRZe+LB3CNLiZ1vqRTZYm+Uaig",
-	"qPUNitnYl0v2GCChqOc8qnjFJLjC5kli8A5rcqmjZq37fg7zf06lnwSKLX/Fna9eoqv1dRu+4p2qyAak",
-	"1j9VNvzd4wErsx59pGfY4/YHo87yBBMKa/AkwwmqjAldjJDeV6pNt7yq9vkpLBBJk8qyXUq3o+T8Z0AF",
-	"fHxxGTWW15mVVU2kUql9cl1pn0wDpQZ+YLUr8BsWbdiCPB0aH93Db0Uq1BwAkEWDoqCeQn8yoSB2NAM1",
-	"TZ2iJbRDeaZnIn972TQasnCc1Ir24sFsI/9Qgwm2eN/kOT/BthgfHrvbcINtm34UTZzDlsqhjsUqMyQR",
-	"6X0ruQjDpcYv+AZSpvuxkrEsUdSnqdDvYL9/wm+8GAP7Btdbz1NMK/PGPMV0z9IVbG9f+6de8yXXB6xc",
-	"0624dBGLKch9zugnkXB8yVCglV9ThcMd1E+3aNJWujtM0v1ItAVvpV7Zq+O+1OSET/i8DNU84lgtIWGc",
-	"x1HvWS3+dYMBuxaT9ge+D0hdbufkBskpuC6WTJ5MKAFrZbNfoR/T8/IXwDx/l28SBBboN1MT3QSXki6q",
-	"RHjsPyuQ51IV7sJY5/fWd/rGiEXiAAx7JnYjwud/4HBgELs7YK5uwTd98Wt8COkbx/jQv3S4xXTlZxJY",
-	"pFTHYh+lZo44Znu+hnT/V3Cv8Zj74LCguqoTorkPSPQDvTsXMKbU41PiBDwVqTMbLqL/YJEwhIXMVY/j",
-	"HLMuj8sFtakVVkdl8pYNGGOY/8V77lMIRf0An4nYp5VDOQ8N90HCiJMmYGdwhxBrLjL6z/CJbnqVtwPp",
-	"U/u47f6ZBb5YZ1hEvPPcreLtoBFFRLwVi3AG+TSdoA8N3wnA+n+hufws6MlncQn6/xfMteuVx9z0vsaB",
-	"3+JD0AHcTeaoagdjejV9BeO9iBTW9KBYTQLgZ//bkNsUpxw2fUNf0O+voRIeTAryN13ZINxF19Zi6+8B",
-	"AAD//99DtaPJnAAA",
+	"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",
+	"AwAA//+wnQJvep0AAA==",
 }
 
 // GetSwagger returns the content of the embedded swagger specification file

@@ -33,9 +33,18 @@ func (h *Handler) GetById(c echo.Context, id uuid.UUID) error {
 }
 
 func (h *Handler) List(c echo.Context, params v1.GetExperimentsParams) error {
-	// TODO: не хардкодить, а брать из query params
-	limit := int32(100)
-	offset := int32(0)
+	var page, pageSize int32
+	if params.Page != nil {
+		page = int32(*params.Page)
+	} else {
+		page = 1
+	}
+	if params.Size != nil {
+		pageSize = int32(*params.Size)
+	} else {
+		pageSize = 10
+	}
+	offset := (page - 1) * pageSize
 
 	var status *models.ExperimentStatus
 	if params.Status != nil {
@@ -43,7 +52,7 @@ func (h *Handler) List(c echo.Context, params v1.GetExperimentsParams) error {
 		status = &s
 	}
 
-	exps, err := h.service.ListExperiments(c.Request().Context(), params.FlagKey, status, limit, offset)
+	exps, err := h.service.ListExperiments(c.Request().Context(), params.FlagKey, status, pageSize, offset)
 	if err != nil {
 		slog.Default().Error("failed to list experiments", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
