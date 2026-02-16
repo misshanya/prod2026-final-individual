@@ -6,6 +6,7 @@ import (
 	"prod3-2026/internal/dsl"
 	"prod3-2026/internal/engine"
 	"prod3-2026/internal/models"
+	"strconv"
 
 	"github.com/expr-lang/expr"
 	"github.com/google/uuid"
@@ -25,6 +26,16 @@ func (r *Repo) BuildEngineConfig(ctx context.Context) (*engine.Configuration, er
 	dbVariants, err := r.q.GetVariantsForActiveExperiments(ctx)
 	if err != nil {
 		return nil, err
+	}
+
+	globalHoldoutPercentStr, err := r.q.GetGlobalHoldoutPercent(ctx)
+	if err != nil {
+		return nil, err
+	}
+	globalHoldoutPercent, err := strToUint32(globalHoldoutPercentStr)
+	if err != nil {
+		slog.Default().Error("failed to parse global holdout percent, defaulting to 0", "error", err)
+		globalHoldoutPercent = 0
 	}
 
 	tempExps := make(map[uuid.UUID]*engine.ExperimentConfig, len(dbExps))
@@ -82,7 +93,8 @@ func (r *Repo) BuildEngineConfig(ctx context.Context) (*engine.Configuration, er
 	}
 
 	finalConfig := &engine.Configuration{
-		Flags: make(map[string]engine.FlagConfig, len(dbFlags)),
+		Flags:                make(map[string]engine.FlagConfig, len(dbFlags)),
+		GlobalHoldoutPercent: globalHoldoutPercent,
 	}
 
 	for _, f := range dbFlags {
@@ -94,4 +106,12 @@ func (r *Repo) BuildEngineConfig(ctx context.Context) (*engine.Configuration, er
 	}
 
 	return finalConfig, nil
+}
+
+func strToUint32(s string) (uint32, error) {
+	v, err := strconv.ParseUint(s, 10, 32)
+	if err != nil {
+		return 0, err
+	}
+	return uint32(v), nil
 }

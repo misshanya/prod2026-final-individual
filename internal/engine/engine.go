@@ -4,6 +4,7 @@ import (
 	"prod3-2026/internal/errorz"
 	"prod3-2026/internal/models"
 	"sync"
+	"time"
 
 	"github.com/expr-lang/expr"
 	"github.com/google/uuid"
@@ -40,6 +41,10 @@ func (e *Engine) Resolve(userKey string, flagKey string, attributes *map[string]
 	value = flag.DefaultValue
 	dt := flag.DataType
 
+	if e.isInRestPeriod(userKey) {
+		return value, &dt, uuid.Nil, "", nil, nil
+	}
+
 	for _, exp := range flag.Experiments {
 		if exp.Targeting != nil {
 			out, err := expr.Run(exp.Targeting, attributes)
@@ -67,4 +72,16 @@ func (e *Engine) Resolve(userKey string, flagKey string, attributes *map[string]
 	}
 
 	return value, &dt, uuid.Nil, "", nil, nil
+}
+
+func (e *Engine) isInRestPeriod(userKey string) bool {
+	now := time.Now().UTC()
+	timeSalt := now.Format("2006-01")
+
+	hash := murmur3.Sum32([]byte(userKey + "_global_rest_" + timeSalt))
+	bucket := hash % 10000
+
+	limit := e.config.GlobalHoldoutPercent
+
+	return bucket < limit
 }

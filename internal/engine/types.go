@@ -8,7 +8,8 @@ import (
 )
 
 type Configuration struct {
-	Flags map[string]FlagConfig
+	Flags                map[string]FlagConfig
+	GlobalHoldoutPercent uint32
 }
 
 type FlagConfig struct {

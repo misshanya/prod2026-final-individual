@@ -126,6 +126,11 @@ type Metric struct {
 	Description pgtype.Text
 }
 
+type Setting struct {
+	Key   string
+	Value string
+}
+
 type User struct {
 	ID        uuid.UUID
 	Email     string
