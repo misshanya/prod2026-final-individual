@@ -33,3 +33,6 @@ packages:
   prod3-2026/internal/guardrail:
     config:
       all: true
+  prod3-2026/internal/engine:
+    config:
+      all: true
