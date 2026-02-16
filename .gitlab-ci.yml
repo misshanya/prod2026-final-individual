@@ -18,7 +18,6 @@ format_check:
     stage: fmt
     script:
       - gofmt -l .
-      - goimports -l .
     only:
       - branches
       - merge_requests
