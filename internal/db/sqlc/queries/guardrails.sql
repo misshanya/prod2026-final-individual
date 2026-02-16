@@ -19,3 +19,7 @@ JOIN experiments e ON g.experiment_id = e.experiment_id
 JOIN metrics m ON g.metric_id = m.id
 WHERE e.status = 'RUNNING'
 AND e.version = (SELECT MAX(version) FROM experiments ex WHERE ex.experiment_id = e.experiment_id);
+
+-- name: LogGuardrailTrigger :exec
+INSERT INTO guardrail_logs (guardrail_id, experiment_id, metric_value, threshold_value)
+VALUES ($1, $2, $3, $4);

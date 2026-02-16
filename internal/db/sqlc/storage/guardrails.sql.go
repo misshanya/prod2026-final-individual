@@ -107,3 +107,25 @@ func (q *Queries) GetActiveGuardrails(ctx context.Context) ([]GetActiveGuardrail
 	}
 	return items, nil
 }
+
+const logGuardrailTrigger = `-- name: LogGuardrailTrigger :exec
+INSERT INTO guardrail_logs (guardrail_id, experiment_id, metric_value, threshold_value)
+VALUES ($1, $2, $3, $4)
+`
+
+type LogGuardrailTriggerParams struct {
+	GuardrailID    uuid.UUID
+	ExperimentID   uuid.UUID
+	MetricValue    float64
+	ThresholdValue float64
+}
+
+func (q *Queries) LogGuardrailTrigger(ctx context.Context, arg LogGuardrailTriggerParams) error {
+	_, err := q.db.Exec(ctx, logGuardrailTrigger,
+		arg.GuardrailID,
+		arg.ExperimentID,
+		arg.MetricValue,
+		arg.ThresholdValue,
+	)
+	return err
+}

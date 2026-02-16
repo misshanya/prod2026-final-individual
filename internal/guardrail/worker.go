@@ -11,6 +11,7 @@ import (
 
 type repo interface {
 	GetActiveGuardrails(ctx context.Context) ([]*models.GuardRailForWorker, error)
+	LogGuardrailTrigger(ctx context.Context, log models.GuardRailTriggerLog) error
 }
 
 type expRepo interface {
@@ -79,6 +80,15 @@ func (w *Worker) Start(ctx context.Context) {
 						_, err = w.expRepo.UpdateExperimentStatus(ctx, exp.ID, models.ExperimentStatusPaused)
 						if err != nil {
 							slog.Default().Error("error updating experiment status due to guardrail trigger", "error", err, "experiment_id", rule.ExperimentID)
+							continue
+						}
+						if err := w.repo.LogGuardrailTrigger(ctx, models.GuardRailTriggerLog{
+							GuardRailID:    rule.ID,
+							ExperimentID:   rule.ExperimentID,
+							MetricValue:    metricValue,
+							ThresholdValue: rule.Threshold,
+						}); err != nil {
+							slog.Default().Error("error logging guardrail trigger", "error", err, "guardrail_id", rule.ID, "experiment_id", rule.ExperimentID)
 							continue
 						}
 					}

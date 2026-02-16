@@ -1,6 +1,10 @@
 package models
 
-import "github.com/google/uuid"
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
 
 type GuardRail struct {
 	ID            uuid.UUID
@@ -16,4 +20,13 @@ type GuardRailForWorker struct {
 	GuardRail
 	EventName  string
 	MetricType string
+}
+
+type GuardRailTriggerLog struct {
+	ID             uuid.UUID
+	GuardRailID    uuid.UUID
+	ExperimentID   uuid.UUID
+	MetricValue    float64
+	ThresholdValue float64
+	TriggeredAt    time.Time
 }
