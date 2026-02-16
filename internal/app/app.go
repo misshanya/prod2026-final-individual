@@ -12,6 +12,7 @@ import (
 	"prod3-2026/internal/jwt"
 	"prod3-2026/internal/metrics"
 	"prod3-2026/internal/models"
+	"prod3-2026/internal/repository"
 	"prod3-2026/internal/service/readiness"
 	"prod3-2026/internal/transport/http/v1/decision"
 	"strings"
@@ -89,6 +90,8 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 		return nil, err
 	}
 
+	transactor := repository.NewTransactor(a.dbPool)
+
 	m := metrics.New()
 
 	jwtManager := jwt.NewManager(a.cfg.JWT.Secret, time.Hour)
@@ -102,7 +105,7 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 	flagsHandler := flagshandler.New(flagsService)
 
 	experimentsRepo := experimentsrepo.New(a.dbPool)
-	experimentsService := experimentsservice.New(experimentsRepo, usersService, flagsService)
+	experimentsService := experimentsservice.New(experimentsRepo, usersService, flagsService, transactor)
 	experimentsHandler := experimentshandler.New(experimentsService)
 
 	decisionEngine := engine.New(experimentsRepo, m)

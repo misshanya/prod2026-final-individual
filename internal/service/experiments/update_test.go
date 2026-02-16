@@ -31,6 +31,7 @@ func TestService_UpdateExperiment(t *testing.T) {
 		repo         *mockrepo
 		userService  *mockuserService
 		flagsService *mockflagsService
+		transactor   *mocktransactor
 	}
 	tests := []struct {
 		name    string
@@ -81,9 +82,10 @@ func TestService_UpdateExperiment(t *testing.T) {
 			repo := newMockrepo(t)
 			userService := newMockuserService(t)
 			flagsService := newMockflagsService(t)
-			s := New(repo, userService, flagsService)
+			transactor := newMocktransactor(t)
+			s := New(repo, userService, flagsService, transactor)
 			if tt.setup != nil {
-				tt.setup(deps{repo: repo, userService: userService, flagsService: flagsService})
+				tt.setup(deps{repo: repo, userService: userService, flagsService: flagsService, transactor: transactor})
 			}
 			got, err := s.UpdateExperiment(context.Background(), tt.args.id, tt.args.name, tt.args.traffic, tt.args.targeting, tt.args.variants, tt.args.metrics, tt.args.callerId, tt.args.callerRole)
 			if tt.wantErr {
@@ -115,6 +117,7 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 		repo         *mockrepo
 		userService  *mockuserService
 		flagsService *mockflagsService
+		transactor   *mocktransactor
 	}
 	tests := []struct {
 		name    string
@@ -146,6 +149,9 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 			},
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, Status: models.ExperimentStatusDraft}, nil)
+				d.transactor.EXPECT().RunInTx(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, f func(context.Context) error) error {
+					return f(ctx)
+				})
 				d.repo.EXPECT().LogExperimentAction(mock.Anything, expID, callerID, string(models.ActionSubmit), &comment).Return(nil)
 				d.repo.EXPECT().UpdateExperimentStatus(mock.Anything, expID, models.ExperimentStatusReview).Return(&models.Experiment{ID: expID, Status: models.ExperimentStatusReview}, nil)
 			},
@@ -190,6 +196,9 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, OwnerID: ownerID, Status: models.ExperimentStatusReview}, nil)
 				d.repo.EXPECT().IsApproverAssigned(mock.Anything, callerID, ownerID).Return(true, nil)
+				d.transactor.EXPECT().RunInTx(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, f func(context.Context) error) error {
+					return f(ctx)
+				})
 				d.repo.EXPECT().LogExperimentAction(mock.Anything, expID, callerID, string(models.ActionApprove), &comment).Return(nil)
 				status := models.ExperimentStatusApproved
 				d.repo.EXPECT().AddApprovalVote(mock.Anything, expID, callerID, ownerID).Return(&status, nil)
@@ -251,6 +260,9 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, OwnerID: ownerID, Status: models.ExperimentStatusReview}, nil)
 				d.repo.EXPECT().IsApproverAssigned(mock.Anything, callerID, ownerID).Return(true, nil)
+				d.transactor.EXPECT().RunInTx(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, f func(context.Context) error) error {
+					return f(ctx)
+				})
 				d.repo.EXPECT().LogExperimentAction(mock.Anything, expID, callerID, string(models.ActionReject), &comment).Return(nil)
 				d.repo.EXPECT().UpdateExperimentStatus(mock.Anything, expID, models.ExperimentStatusRejected).Return(&models.Experiment{ID: expID, Status: models.ExperimentStatusRejected}, nil)
 			},
@@ -285,6 +297,9 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, FlagKey: "key", Status: models.ExperimentStatusApproved}, nil)
 				d.repo.EXPECT().GetActiveExperimentsCount(mock.Anything, "key").Return(int64(0), nil)
+				d.transactor.EXPECT().RunInTx(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, f func(context.Context) error) error {
+					return f(ctx)
+				})
 				d.repo.EXPECT().LogExperimentAction(mock.Anything, expID, callerID, string(models.ActionStart), &comment).Return(nil)
 				d.repo.EXPECT().UpdateExperimentStatus(mock.Anything, expID, models.ExperimentStatusRunning).Return(&models.Experiment{ID: expID, Status: models.ExperimentStatusRunning}, nil)
 			},
@@ -315,6 +330,9 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 			},
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, Status: models.ExperimentStatusRunning}, nil)
+				d.transactor.EXPECT().RunInTx(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, f func(context.Context) error) error {
+					return f(ctx)
+				})
 				d.repo.EXPECT().LogExperimentAction(mock.Anything, expID, callerID, string(models.ActionPause), &comment).Return(nil)
 				d.repo.EXPECT().UpdateExperimentStatus(mock.Anything, expID, models.ExperimentStatusPaused).Return(&models.Experiment{ID: expID, Status: models.ExperimentStatusPaused}, nil)
 			},
@@ -333,6 +351,9 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 			},
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, FlagKey: "key", Status: models.ExperimentStatusRunning}, nil)
+				d.transactor.EXPECT().RunInTx(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, f func(context.Context) error) error {
+					return f(ctx)
+				})
 				d.repo.EXPECT().LogExperimentAction(mock.Anything, expID, callerID, string(models.ActionFinish), &comment).Return(nil)
 				d.repo.EXPECT().FinishExperiment(mock.Anything, expID, models.ExperimentResult{Type: "ROLLOUT", WinnerVariantID: &winnerID}, comment).Return(&models.Experiment{ID: expID, Status: models.ExperimentStatusFinished}, nil)
 				d.repo.EXPECT().GetVariant(mock.Anything, winnerID).Return(&models.Variant{Value: "val"}, nil)
@@ -352,6 +373,9 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 			},
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, Status: models.ExperimentStatusFinished}, nil)
+				d.transactor.EXPECT().RunInTx(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, f func(context.Context) error) error {
+					return f(ctx)
+				})
 				d.repo.EXPECT().LogExperimentAction(mock.Anything, expID, callerID, string(models.ActionArchive), &comment).Return(nil)
 				d.repo.EXPECT().UpdateExperimentStatus(mock.Anything, expID, models.ExperimentStatusArchived).Return(&models.Experiment{ID: expID, Status: models.ExperimentStatusArchived}, nil)
 			},
@@ -376,9 +400,10 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 			repo := newMockrepo(t)
 			userService := newMockuserService(t)
 			flagsService := newMockflagsService(t)
-			s := New(repo, userService, flagsService)
+			transactor := newMocktransactor(t)
+			s := New(repo, userService, flagsService, transactor)
 			if tt.setup != nil {
-				tt.setup(deps{repo: repo, userService: userService, flagsService: flagsService})
+				tt.setup(deps{repo: repo, userService: userService, flagsService: flagsService, transactor: transactor})
 			}
 			got, err := s.UpdateExperimentStatus(context.Background(), tt.args.id, tt.args.callerRole, tt.args.callerID, tt.args.action, tt.args.comment, tt.args.result)
 			if tt.wantErr {

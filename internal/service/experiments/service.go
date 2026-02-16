@@ -28,6 +28,10 @@ type repo interface {
 	GetVariant(ctx context.Context, variantID uuid.UUID) (*models.Variant, error)
 }
 
+type transactor interface {
+	RunInTx(ctx context.Context, fn func(ctx context.Context) error) error
+}
+
 type userService interface {
 	GetUser(ctx context.Context, id uuid.UUID) (*models.User, error)
 }
@@ -41,12 +45,14 @@ type service struct {
 	repo         repo
 	userService  userService
 	flagsService flagsService
+	transactor   transactor
 }
 
-func New(repo repo, userService userService, flagsService flagsService) *service {
+func New(repo repo, userService userService, flagsService flagsService, transactor transactor) *service {
 	return &service{
 		repo:         repo,
 		userService:  userService,
 		flagsService: flagsService,
+		transactor:   transactor,
 	}
 }

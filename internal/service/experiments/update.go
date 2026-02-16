@@ -76,11 +76,25 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 		if callerRole != models.UserRoleAdmin && callerRole != models.UserRoleExperimenter {
 			return nil, errorz.ErrForbidden
 		}
-		err := s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+
+		var updatedExp *models.Experiment
+		err := s.transactor.RunInTx(ctx, func(txCtx context.Context) error {
+			err := s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+			if err != nil {
+				return err
+			}
+			exp, err := s.repo.UpdateExperimentStatus(ctx, exp.ID, models.ExperimentStatusReview)
+			if err != nil {
+				return err
+			}
+			updatedExp = exp
+			return nil
+		})
 		if err != nil {
 			return nil, err
 		}
-		return s.repo.UpdateExperimentStatus(ctx, exp.ID, models.ExperimentStatusReview)
+		return updatedExp, nil
+
 	case models.ActionApprove:
 		if exp.Status != models.ExperimentStatusReview {
 			return nil, errorz.ErrForbidden
@@ -97,14 +111,21 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 			return nil, errorz.ErrForbidden
 		}
 
-		// TODO: use UoW to begin tx (in all actions)
+		var newStatus *models.ExperimentStatus
+		err = s.transactor.RunInTx(ctx, func(txCtx context.Context) error {
+			err = s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+			if err != nil {
+				return err
+			}
 
-		err = s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
-		if err != nil {
-			return nil, err
-		}
+			s, err := s.repo.AddApprovalVote(ctx, exp.ID, callerID, exp.OwnerID)
+			if err != nil {
+				return err
+			}
+			newStatus = s
 
-		newStatus, err := s.repo.AddApprovalVote(ctx, exp.ID, callerID, exp.OwnerID)
+			return nil
+		})
 		if err != nil {
 			return nil, err
 		}
@@ -131,17 +152,23 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 			return nil, errorz.ErrCommentRequired
 		}
 
-		err = s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+		var updatedExp *models.Experiment
+		err = s.transactor.RunInTx(ctx, func(txCtx context.Context) error {
+			err := s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+			if err != nil {
+				return err
+			}
+			exp, err := s.repo.UpdateExperimentStatus(ctx, exp.ID, models.ExperimentStatusRejected)
+			if err != nil {
+				return err
+			}
+			updatedExp = exp
+			return nil
+		})
 		if err != nil {
 			return nil, err
 		}
-
-		updExp, err := s.repo.UpdateExperimentStatus(ctx, exp.ID, models.ExperimentStatusRejected)
-		if err != nil {
-			return nil, err
-		}
-
-		return updExp, nil
+		return updatedExp, nil
 	case models.ActionStart:
 		if exp.Status != models.ExperimentStatusApproved && callerRole != models.UserRoleAdmin {
 			return nil, errorz.ErrForbidden
@@ -155,31 +182,45 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 			return nil, errorz.ErrActiveExperimentExists
 		}
 
-		err = s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+		var updatedExp *models.Experiment
+		err = s.transactor.RunInTx(ctx, func(txCtx context.Context) error {
+			err := s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+			if err != nil {
+				return err
+			}
+			exp, err := s.repo.UpdateExperimentStatus(ctx, exp.ID, models.ExperimentStatusRunning)
+			if err != nil {
+				return err
+			}
+			updatedExp = exp
+			return nil
+		})
 		if err != nil {
 			return nil, err
 		}
-
-		updExp, err := s.repo.UpdateExperimentStatus(ctx, exp.ID, models.ExperimentStatusRunning)
-		if err != nil {
-			return nil, err
-		}
-		return updExp, nil
+		return updatedExp, nil
 	case models.ActionPause:
 		if exp.Status != models.ExperimentStatusRunning {
 			return nil, errorz.ErrForbidden
 		}
 
-		err = s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+		var updatedExp *models.Experiment
+		err = s.transactor.RunInTx(ctx, func(txCtx context.Context) error {
+			err := s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+			if err != nil {
+				return err
+			}
+			exp, err := s.repo.UpdateExperimentStatus(ctx, exp.ID, models.ExperimentStatusPaused)
+			if err != nil {
+				return err
+			}
+			updatedExp = exp
+			return nil
+		})
 		if err != nil {
 			return nil, err
 		}
-
-		updExp, err := s.repo.UpdateExperimentStatus(ctx, exp.ID, models.ExperimentStatusPaused)
-		if err != nil {
-			return nil, err
-		}
-		return updExp, nil
+		return updatedExp, nil
 	case models.ActionFinish:
 		if exp.Status != models.ExperimentStatusRunning && exp.Status != models.ExperimentStatusPaused {
 			return nil, errorz.ErrForbidden
@@ -197,44 +238,59 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 			return nil, errorz.ErrWinnerVariantRequired
 		}
 
-		err = s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+		var updatedExp *models.Experiment
+		err := s.transactor.RunInTx(ctx, func(txCtx context.Context) error {
+			err = s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+			if err != nil {
+				return err
+			}
+
+			updExp, err := s.repo.FinishExperiment(ctx, exp.ID, *result, *comment)
+			if err != nil {
+				return err
+			}
+			updatedExp = updExp
+
+			if result.Type == "ROLLOUT" {
+				winnerValue, err := s.repo.GetVariant(ctx, *result.WinnerVariantID)
+				if err != nil {
+					return err
+				}
+
+				err = s.flagsService.UpdateDefaultValue(ctx, exp.FlagKey, winnerValue.Value)
+				if err != nil {
+					return err
+				}
+			}
+			return nil
+		})
 		if err != nil {
 			return nil, err
 		}
 
-		updExp, err := s.repo.FinishExperiment(ctx, exp.ID, *result, *comment)
-		if err != nil {
-			return nil, err
-		}
-
-		if result.Type == "ROLLOUT" {
-			winnerValue, err := s.repo.GetVariant(ctx, *result.WinnerVariantID)
-			if err != nil {
-				return nil, err
-			}
-
-			err = s.flagsService.UpdateDefaultValue(ctx, exp.FlagKey, winnerValue.Value)
-			if err != nil {
-				return nil, err
-			}
-		}
-
-		return updExp, nil
+		return updatedExp, nil
 	case models.ActionArchive:
 		if exp.Status != models.ExperimentStatusFinished {
 			return nil, errorz.ErrForbidden
 		}
 
-		err = s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+		var updatedExp *models.Experiment
+		err = s.transactor.RunInTx(ctx, func(txCtx context.Context) error {
+			err := s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+			if err != nil {
+				return err
+			}
+			exp, err := s.repo.UpdateExperimentStatus(ctx, exp.ID, models.ExperimentStatusArchived)
+			if err != nil {
+				return err
+			}
+			updatedExp = exp
+			return nil
+		})
 		if err != nil {
 			return nil, err
 		}
-
-		updExp, err := s.repo.UpdateExperimentStatus(ctx, exp.ID, models.ExperimentStatusArchived)
-		if err != nil {
-			return nil, err
-		}
-		return updExp, nil
+		return updatedExp, nil
 	default:
 		return nil, errorz.ErrUnsupportedAction
 	}

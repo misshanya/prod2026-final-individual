@@ -8,6 +8,7 @@ import (
 	"prod3-2026/internal/db/sqlc/storage"
 	"prod3-2026/internal/errorz"
 	"prod3-2026/internal/models"
+	"prod3-2026/internal/repository"
 	"prod3-2026/pkg/dberrors"
 
 	"github.com/google/uuid"
@@ -185,7 +186,15 @@ func (r *Repo) ListExperiments(ctx context.Context, flagKey *string, status *mod
 }
 
 func (r *Repo) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, status models.ExperimentStatus) (*models.Experiment, error) {
-	exp, err := r.q.UpdateExperimentStatus(ctx, storage.UpdateExperimentStatusParams{
+	var q *storage.Queries
+	tx := repository.ExtractTx(ctx)
+	if tx != nil {
+		q = r.q.WithTx(tx)
+	} else {
+		q = r.q
+	}
+
+	exp, err := q.UpdateExperimentStatus(ctx, storage.UpdateExperimentStatusParams{
 		ID:     id,
 		Status: string(status),
 	})
@@ -196,7 +205,7 @@ func (r *Repo) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, status 
 		return nil, err
 	}
 
-	variants, err := r.q.GetExperimentVariants(ctx, exp.ID)
+	variants, err := q.GetExperimentVariants(ctx, exp.ID)
 	if err != nil {
 		return nil, err
 	}
