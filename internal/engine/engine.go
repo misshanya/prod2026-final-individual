@@ -11,15 +11,21 @@ import (
 	"github.com/spaolacci/murmur3"
 )
 
+type metrics interface {
+	DecisionMade()
+}
+
 type Engine struct {
 	mu      sync.RWMutex
 	config  *Configuration
 	expRepo expRepo
+	metrics metrics
 }
 
-func New(repo expRepo) *Engine {
+func New(repo expRepo, metrics metrics) *Engine {
 	return &Engine{
 		expRepo: repo,
+		metrics: metrics,
 	}
 }
 
@@ -40,6 +46,8 @@ func (e *Engine) Resolve(userKey string, flagKey string, attributes *map[string]
 
 	value = flag.DefaultValue
 	dt := flag.DataType
+
+	defer e.metrics.DecisionMade()
 
 	if e.isInRestPeriod(userKey) {
 		return value, &dt, uuid.Nil, "", nil, nil

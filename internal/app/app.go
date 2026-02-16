@@ -10,6 +10,7 @@ import (
 	"prod3-2026/internal/engine"
 	"prod3-2026/internal/guardrail"
 	"prod3-2026/internal/jwt"
+	"prod3-2026/internal/metrics"
 	"prod3-2026/internal/models"
 	"prod3-2026/internal/service/readiness"
 	"prod3-2026/internal/transport/http/v1/decision"
@@ -88,6 +89,8 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 		return nil, err
 	}
 
+	m := metrics.New()
+
 	jwtManager := jwt.NewManager(a.cfg.JWT.Secret, time.Hour)
 
 	usersRepo := usersrepo.New(a.dbPool)
@@ -102,7 +105,7 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 	experimentsService := experimentsservice.New(experimentsRepo, usersService, flagsService)
 	experimentsHandler := experimentshandler.New(experimentsService)
 
-	decisionEngine := engine.New(experimentsRepo)
+	decisionEngine := engine.New(experimentsRepo, m)
 	a.decisionEngine = decisionEngine
 	decisionHandler := decision.New(decisionEngine)
 
