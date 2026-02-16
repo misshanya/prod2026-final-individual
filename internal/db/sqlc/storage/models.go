@@ -98,6 +98,25 @@ type Flag struct {
 	Datatype     string
 }
 
+type Guardrail struct {
+	ID            uuid.UUID
+	ExperimentID  uuid.UUID
+	MetricID      uuid.UUID
+	Threshold     float64
+	ThresholdType string
+	WindowSeconds int32
+	Action        string
+}
+
+type GuardrailLog struct {
+	ID             uuid.UUID
+	GuardrailID    uuid.UUID
+	ExperimentID   uuid.UUID
+	MetricValue    float64
+	ThresholdValue float64
+	TriggeredAt    pgtype.Timestamptz
+}
+
 type Metric struct {
 	ID          uuid.UUID
 	Key         string

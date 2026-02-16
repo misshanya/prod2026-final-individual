@@ -53,7 +53,9 @@ func (h *Handler) Update(c echo.Context, id uuid.UUID) error {
 			IsControl: isControl,
 		}
 		weightSum += v.Weight
-		isControlExists = isControl
+		if isControl {
+			isControlExists = true
+		}
 	}
 	if !isControlExists {
 		return c.JSON(http.StatusBadRequest, &dto.HTTPStatus{

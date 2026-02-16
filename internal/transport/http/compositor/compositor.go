@@ -10,6 +10,7 @@ import (
 	"prod3-2026/internal/transport/http/v1/events"
 	"prod3-2026/internal/transport/http/v1/experiments"
 	"prod3-2026/internal/transport/http/v1/flags"
+	"prod3-2026/internal/transport/http/v1/guardrails"
 	"prod3-2026/internal/transport/http/v1/metrics"
 	"prod3-2026/internal/transport/http/v1/users"
 
@@ -29,6 +30,7 @@ type Compositor struct {
 	decision         *decision.Handler
 	events           *events.Handler
 	metrics          *metrics.Handler
+	guardrails       *guardrails.Handler
 	readinessService readinessService
 }
 
@@ -39,6 +41,7 @@ func New(
 	decision *decision.Handler,
 	events *events.Handler,
 	metrics *metrics.Handler,
+	guardrails *guardrails.Handler,
 	readinessService readinessService,
 ) *Compositor {
 	return &Compositor{
@@ -48,6 +51,7 @@ func New(
 		decision:         decision,
 		events:           events,
 		metrics:          metrics,
+		guardrails:       guardrails,
 		readinessService: readinessService,
 	}
 }
@@ -327,4 +331,13 @@ func (c *Compositor) DeleteMetricsId(ctx echo.Context, id types.UUID) error {
 		return err
 	}
 	return c.metrics.Delete(ctx, id)
+}
+
+// Guardrails
+
+func (c *Compositor) PostGuardrails(ctx echo.Context) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter); err != nil {
+		return err
+	}
+	return c.guardrails.Create(ctx)
 }

@@ -56,6 +56,10 @@ import (
 	metricsservice "prod3-2026/internal/service/metrics"
 	metricshandler "prod3-2026/internal/transport/http/v1/metrics"
 
+	guardrailsrepo "prod3-2026/internal/repository/guardrails"
+	guardrailsservice "prod3-2026/internal/service/guardrails"
+	guardrailshandler "prod3-2026/internal/transport/http/v1/guardrails"
+
 	mymiddleware "prod3-2026/internal/transport/http/middleware"
 )
 
@@ -116,6 +120,10 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 	metricsService := metricsservice.New(metricsRepo)
 	metricsHandler := metricshandler.New(metricsService)
 
+	guardrailsRepo := guardrailsrepo.New(a.dbPool)
+	guardrailsService := guardrailsservice.New(guardrailsRepo)
+	guardrailsHandler := guardrailshandler.New(guardrailsService)
+
 	readinessService := readiness.New(a.dbPool, decisionEngine)
 
 	comp := compositor.New(
@@ -125,6 +133,7 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 		decisionHandler,
 		eventsHandler,
 		metricsHandler,
+		guardrailsHandler,
 		readinessService,
 	)
 

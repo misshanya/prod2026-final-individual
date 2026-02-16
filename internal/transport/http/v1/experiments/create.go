@@ -57,7 +57,9 @@ func (h *Handler) Create(c echo.Context) error {
 			IsControl: isControl,
 		}
 		weightSum += v.Weight
-		isControlExists = isControl
+		if isControl {
+			isControlExists = true
+		}
 	}
 	if !isControlExists {
 		return c.JSON(http.StatusBadRequest, &dto.HTTPStatus{

@@ -648,6 +648,70 @@ components:
         comment:
             type: string
 
+    CreateGuardrailRequest:
+      type: object
+      required:
+        - experimentId
+        - metricId
+        - threshold
+        - thresholdType
+        - windowSeconds
+        - action
+      properties:
+        experimentId:
+            type: string
+            format: uuid
+        metricId:
+            type: string
+            format: uuid
+        threshold:
+            type: number
+            format: double
+        thresholdType:
+            type: string
+            enum: [ upper, lower ]
+        windowSeconds:
+            type: integer
+            format: int32
+            description: "Размер окна в секундах для оценки метрики на наличие guardrail нарушения"
+        action:
+            type: string
+            enum: [ PAUSE, ROLLBACK ]
+            
+    Guardrail:
+      type: object
+      required:
+        - id
+        - experimentId
+        - metricId
+        - threshold
+        - thresholdType
+        - windowSeconds
+        - action
+      properties:
+        id:
+          type: string
+          format: uuid
+        experimentId:
+          type: string
+          format: uuid
+        metricId:
+          type: string
+          format: uuid
+        threshold:
+          type: number
+          format: double
+        thresholdType:
+          type: string
+          enum: [ upper, lower ]
+        windowSeconds:
+          type: integer
+          format: int32
+          description: "Размер окна в секундах для оценки метрики на наличие guardrail нарушения"
+        action:
+          type: string
+          enum: [ PAUSE, ROLLBACK ]
+
     Error:
       type: object
       required: [ slug, code ]
@@ -714,6 +778,8 @@ tags:
     description: events management (CRD)
   - name: Analytics
     description: Reports and Metrics
+  - name: Guardrails
+    description: Правила для guardrail
 
 paths:
   /health:
@@ -1734,3 +1800,31 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+
+  /guardrails:
+    post:
+      tags:
+        - Guardrails
+      summary: Создать правило guardrail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGuardrailRequest'
+      responses:
+        '201':
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/Guardrail'
+        '400':
+            $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
