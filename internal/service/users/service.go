@@ -72,7 +72,14 @@ func (s *service) GetUser(ctx context.Context, id uuid.UUID) (*models.User, erro
 }
 
 func (s *service) GetExperimenter(ctx context.Context, id uuid.UUID) (*models.UserWithSettings, error) {
-	return s.repo.GetExperimenter(ctx, id)
+	exp, err := s.repo.GetExperimenter(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if exp.Role != models.UserRoleExperimenter {
+		return nil, errorz.ErrUserIsNotExperimenter
+	}
+	return exp, nil
 }
 
 func (s *service) GetUserByEmail(ctx context.Context, email string) (*models.User, error) {

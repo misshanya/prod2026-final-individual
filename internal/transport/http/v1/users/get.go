@@ -24,6 +24,12 @@ func (h *Handler) GetExperimenter(c echo.Context, id uuid.UUID) error {
 				Message: errorz.ErrUserNotFound.Error(),
 			})
 		}
+		if errors.Is(err, errorz.ErrUserIsNotExperimenter) {
+			return c.JSON(http.StatusBadRequest, &dto.HTTPStatus{
+				Code:    http.StatusBadRequest,
+				Message: errorz.ErrUserIsNotExperimenter.Error(),
+			})
+		}
 		slog.Default().Error("failed to get experimenter", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
