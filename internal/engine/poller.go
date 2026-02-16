@@ -11,7 +11,7 @@ type expRepo interface {
 }
 
 func (e *Engine) StartPoller(ctx context.Context) {
-	ticker := time.NewTicker(time.Second * 10)
+	ticker := time.NewTicker(time.Second * 10) // TODO: вынести в конфиг
 	defer ticker.Stop()
 	for {
 		select {

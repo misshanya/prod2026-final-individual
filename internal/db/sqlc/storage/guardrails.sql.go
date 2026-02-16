@@ -47,3 +47,63 @@ func (q *Queries) CreateGuardrail(ctx context.Context, arg CreateGuardrailParams
 	)
 	return i, err
 }
+
+const getActiveGuardrails = `-- name: GetActiveGuardrails :many
+SELECT
+    g.id as guardrail_id,
+    g.experiment_id,
+    g.metric_id,
+    g.threshold,
+    g.threshold_type,
+    g.window_seconds,
+    g.action,
+    m.event_name,
+    m.type as metric_type
+FROM guardrails g
+JOIN experiments e ON g.experiment_id = e.experiment_id
+JOIN metrics m ON g.metric_id = m.id
+WHERE e.status = 'RUNNING'
+AND e.version = (SELECT MAX(version) FROM experiments ex WHERE ex.experiment_id = e.experiment_id)
+`
+
+type GetActiveGuardrailsRow struct {
+	GuardrailID   uuid.UUID
+	ExperimentID  uuid.UUID
+	MetricID      uuid.UUID
+	Threshold     float64
+	ThresholdType string
+	WindowSeconds int32
+	Action        string
+	EventName     string
+	MetricType    string
+}
+
+func (q *Queries) GetActiveGuardrails(ctx context.Context) ([]GetActiveGuardrailsRow, error) {
+	rows, err := q.db.Query(ctx, getActiveGuardrails)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetActiveGuardrailsRow
+	for rows.Next() {
+		var i GetActiveGuardrailsRow
+		if err := rows.Scan(
+			&i.GuardrailID,
+			&i.ExperimentID,
+			&i.MetricID,
+			&i.Threshold,
+			&i.ThresholdType,
+			&i.WindowSeconds,
+			&i.Action,
+			&i.EventName,
+			&i.MetricType,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

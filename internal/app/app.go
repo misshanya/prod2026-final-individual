@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"prod3-2026/internal/engine"
+	"prod3-2026/internal/guardrail"
 	"prod3-2026/internal/jwt"
 	"prod3-2026/internal/models"
 	"prod3-2026/internal/service/readiness"
@@ -64,15 +65,16 @@ import (
 )
 
 type App struct {
-	cfg            *config.Config
-	l              *slog.Logger
-	e              *echo.Echo
-	dbPool         *pgxpool.Pool
-	s3Client       *s3.Client
-	kafkaWriter    *kafka.Writer
-	kafkaReader    *kafka.Reader
-	valkeyClient   valkey.Client
-	decisionEngine *engine.Engine
+	cfg             *config.Config
+	l               *slog.Logger
+	e               *echo.Echo
+	dbPool          *pgxpool.Pool
+	s3Client        *s3.Client
+	kafkaWriter     *kafka.Writer
+	kafkaReader     *kafka.Reader
+	valkeyClient    valkey.Client
+	decisionEngine  *engine.Engine
+	guardrailWorker *guardrail.Worker
 }
 
 // New creates and initializes a new instance of App
@@ -123,6 +125,8 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 	guardrailsRepo := guardrailsrepo.New(a.dbPool)
 	guardrailsService := guardrailsservice.New(guardrailsRepo)
 	guardrailsHandler := guardrailshandler.New(guardrailsService)
+
+	a.guardrailWorker = guardrail.NewWorker(guardrailsRepo, experimentsRepo, time.Minute)
 
 	readinessService := readiness.New(a.dbPool, decisionEngine)
 
@@ -186,6 +190,7 @@ func (a *App) Start(ctx context.Context, errChan chan<- error) {
 	a.l.Info("Starting...")
 
 	go a.decisionEngine.StartPoller(ctx)
+	go a.guardrailWorker.Start(ctx)
 
 	if err := a.e.Start(a.cfg.HttpSrv.Addr); err != nil {
 		errChan <- err

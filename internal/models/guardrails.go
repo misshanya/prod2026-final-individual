@@ -11,3 +11,9 @@ type GuardRail struct {
 	WindowSeconds int32
 	Action        string // PAUSE или ROLLBACK
 }
+
+type GuardRailForWorker struct {
+	GuardRail
+	EventName  string
+	MetricType string
+}
