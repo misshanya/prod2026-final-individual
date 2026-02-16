@@ -1,0 +1,23 @@
+image: golang:1.25
+
+stages:
+  - test
+
+variables:
+  GOPATH: "/go"
+  GO111MODULE: "on"
+
+cache:
+  key: go-mod
+  paths:
+    - /go/pkg/mod
+
+go_test:
+    stage: test
+    script:
+      - go version
+      - go mod download
+      - go test -v ./...
+    only:
+      - branches
+      - merge_requests
