@@ -117,6 +117,45 @@ func (q *Queries) GetActiveGuardrails(ctx context.Context) ([]GetActiveGuardrail
 	return items, nil
 }
 
+const getGuardrailLogs = `-- name: GetGuardrailLogs :many
+SELECT id, guardrail_id, experiment_id, metric_value, threshold_value, triggered_at FROM guardrail_logs WHERE experiment_id = $1
+ORDER BY triggered_at DESC
+LIMIT $2 OFFSET $3
+`
+
+type GetGuardrailLogsParams struct {
+	ExperimentID uuid.UUID
+	Limit        int32
+	Offset       int32
+}
+
+func (q *Queries) GetGuardrailLogs(ctx context.Context, arg GetGuardrailLogsParams) ([]GuardrailLog, error) {
+	rows, err := q.db.Query(ctx, getGuardrailLogs, arg.ExperimentID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GuardrailLog
+	for rows.Next() {
+		var i GuardrailLog
+		if err := rows.Scan(
+			&i.ID,
+			&i.GuardrailID,
+			&i.ExperimentID,
+			&i.MetricValue,
+			&i.ThresholdValue,
+			&i.TriggeredAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listGuardrailsByExperimentID = `-- name: ListGuardrailsByExperimentID :many
 SELECT id, experiment_id, metric_id, threshold, threshold_type, window_seconds, action FROM guardrails WHERE experiment_id = $1
 LIMIT $2 OFFSET $3

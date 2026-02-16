@@ -13,6 +13,7 @@ type service interface {
 	Create(ctx context.Context, gr models.GuardRail) (*models.GuardRail, error)
 	ListGuardrailsByExperiment(ctx context.Context, expID uuid.UUID, limit, offset int32) ([]*models.GuardRail, error)
 	Delete(ctx context.Context, id uuid.UUID) error
+	GetGuardrailTriggerLogs(ctx context.Context, experimentId uuid.UUID, limit, offset int32) ([]*models.GuardRailTriggerLog, error)
 }
 
 type Handler struct {
@@ -36,5 +37,15 @@ func toV1Guardrail(gr *models.GuardRail) *v1.Guardrail {
 		ThresholdType: v1.GuardrailThresholdType(gr.ThresholdType),
 		WindowSeconds: gr.WindowSeconds,
 		Action:        v1.GuardrailAction(gr.Action),
+	}
+}
+
+func toV1GuardrailLog(log *models.GuardRailTriggerLog) *v1.GuardrailLog {
+	return &v1.GuardrailLog{
+		Id:             log.ID,
+		ExperimentId:   log.ExperimentID,
+		MetricValue:    log.MetricValue,
+		ThresholdValue: log.ThresholdValue,
+		TriggeredAt:    log.TriggeredAt,
 	}
 }

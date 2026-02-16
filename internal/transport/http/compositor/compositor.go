@@ -355,3 +355,7 @@ func (c *Compositor) DeleteExperimentsExperimentIdGuardrailsId(ctx echo.Context,
 	}
 	return c.guardrails.Delete(ctx, id)
 }
+
+func (c *Compositor) GetExperimentsExperimentIdGuardrailsLogs(ctx echo.Context, experimentId types.UUID, params v1.GetExperimentsExperimentIdGuardrailsLogsParams) error {
+	return c.guardrails.ListGuardrailsLogsByExperiment(ctx, experimentId, params)
+}

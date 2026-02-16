@@ -708,6 +708,31 @@ components:
           type: string
           enum: [ PAUSE, ROLLBACK ]
 
+    GuardrailLog:
+      type: object
+      required:
+        - id
+        - experimentId
+        - metricValue
+        - thresholdValue
+        - triggeredAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        experimentId:
+          type: string
+          format: uuid
+        metricValue:
+          type: number
+          format: double
+        thresholdValue:
+          type: number
+          format: double
+        triggeredAt:
+          type: string
+          format: date-time
+
     Error:
       type: object
       required: [ slug, code ]
@@ -1892,6 +1917,50 @@ paths:
           description: удалено
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /experiments/{experimentId}/guardrails/logs:
+    get:
+      tags:
+        - Guardrails
+      summary: Получить логи срабатываний guardrail для эксперимента
+      parameters:
+        - name: experimentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+            content:
+              application/json:
+                schema:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/GuardrailLog'
+        '400':
+            $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':

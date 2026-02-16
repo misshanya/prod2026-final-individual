@@ -30,3 +30,8 @@ AND e.version = (SELECT MAX(version) FROM experiments ex WHERE ex.experiment_id 
 -- name: LogGuardrailTrigger :exec
 INSERT INTO guardrail_logs (guardrail_id, experiment_id, metric_value, threshold_value)
 VALUES ($1, $2, $3, $4);
+
+-- name: GetGuardrailLogs :many
+SELECT * FROM guardrail_logs WHERE experiment_id = $1
+ORDER BY triggered_at DESC
+LIMIT $2 OFFSET $3;

@@ -26,7 +26,7 @@ func (h *Handler) ListGuardrailsByExperiment(c echo.Context, experimentId uuid.U
 	}
 	offset := (page - 1) * pageSize
 
-	exps, err := h.service.ListGuardrailsByExperiment(c.Request().Context(), experimentId, pageSize, offset)
+	gds, err := h.service.ListGuardrailsByExperiment(c.Request().Context(), experimentId, pageSize, offset)
 	if err != nil {
 		if errors.Is(err, errorz.ErrExperimentNotFound) {
 			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
@@ -41,8 +41,8 @@ func (h *Handler) ListGuardrailsByExperiment(c echo.Context, experimentId uuid.U
 		})
 	}
 
-	resp := make([]*v1.Guardrail, len(exps))
-	for i, e := range exps {
+	resp := make([]*v1.Guardrail, len(gds))
+	for i, e := range gds {
 		resp[i] = toV1Guardrail(e)
 	}
 
