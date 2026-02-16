@@ -30,3 +30,6 @@ packages:
   prod3-2026/internal/service/guardrails:
     config:
       all: true
+  prod3-2026/internal/guardrail:
+    config:
+      all: true
