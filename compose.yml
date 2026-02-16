@@ -7,19 +7,16 @@ services:
     build:
       context: .
     ports:
-      - "80:8080"
+      - "80:80"
     environment:
-      SERVER_ADDR: "0.0.0.0:8080"
+      SERVER_ADDR: "0.0.0.0:80"
 
       POSTGRES_URL: "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable"
       POSTGRES_MAX_CONNS: "${POSTGRES_MAX_CONNS}"
 
-      ADMIN_EMAIL: admin@example.com
-      ADMIN_PASSWORD: qwerty1234
-      JWT_SECRET: asdfasdfasdfasdf
-
-#      VALKEY_ADDR: "valkey:6379"
-#      VALKEY_PASSWORD: "${VALKEY_PASSWORD}"
+      ADMIN_EMAIL: ${ADMIN_DEFAULT_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_DEFAULT_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
     restart: unless-stopped
     healthcheck:
       test: [ "CMD", "curl", "-fsS", "http://localhost:8080/api/v1/health" ]
@@ -47,15 +44,3 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
-
-#  valkey:
-#    container_name: backend_valkey
-#    image: valkey/valkey:9-alpine
-#    restart: unless-stopped
-#    environment:
-#      VALKEY_PASSWORD: "${VALKEY_PASSWORD}"
-#    healthcheck:
-#      test: [ "CMD-SHELL", "valkey-cli -p 6379 ping | grep PONG" ]
-#      interval: 1s
-#      timeout: 3s
-#      retries: 5
