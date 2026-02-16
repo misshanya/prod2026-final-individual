@@ -313,7 +313,7 @@ components:
 
     RejectExperimentRequest:
       type: object
-      description: "comment to rejection"
+      description: "коммент для отклонения"
       properties:
         comment:
           type: string
@@ -323,7 +323,7 @@ components:
     AddApproverRequest:
       type: object
       required: [approverId]
-      description: "approver adding"
+      description: "добавление аппрувера"
       properties:
         approverId:
           type: string
@@ -418,7 +418,6 @@ components:
         decisionId:
           type: string
           format: uuid
-          description: "From /decide response"
           x-oapi-codegen-extra-tags:
             validate: required
         subjectKey:
@@ -454,7 +453,6 @@ components:
         decisionId:
           type: string
           format: uuid
-          description: "From /decide response"
           x-oapi-codegen-extra-tags:
             validate: required
         subjectKey:
@@ -786,19 +784,19 @@ tags:
   - name: Tech
     description: Технические проверки на живность
   - name: Auth
-    description: Authentication (MVP)
+    description: Аутентификация
   - name: Users
-    description: RBAC and Approver Groups management
+    description: RBAC
   - name: Flags
-    description: Feature Flags CRUD
+    description: Feature флаги
   - name: Experiments
-    description: Experiment Lifecycle (Create, Review, Start, Stop)
+    description: Эксперименты
   - name: Runtime
-    description: High-performance client endpoints (Decide, Events)
+    description: Главный рантайм сервиса
   - name: Events
-    description: events management (CRD)
+    description: События
   - name: Analytics
-    description: Reports and Metrics
+    description: Аналитика
   - name: Guardrails
     description: Правила для guardrail
 
@@ -967,7 +965,7 @@ paths:
     get:
       tags:
         - Users
-      summary: Получить пользователя по ID (ADMIN/VIEWER)
+      summary: Получить пользователя по ID
       responses:
         '200':
           description: User details
@@ -984,7 +982,7 @@ paths:
     put:
       tags:
         - Users
-      summary: Обновить пользователя по ID (ADMIN only)
+      summary: Обновить пользователя по ID
       description: Используется админом для смены ролей или данных другого юзера.
       requestBody:
         required: true
@@ -1049,7 +1047,7 @@ paths:
             default: 10
       responses:
         '200':
-          description: List of flags
+          description: список флагов
           content:
             application/json:
               schema:
@@ -1095,10 +1093,9 @@ paths:
     get:
       tags:
         - Flags
-      summary: Получить флаг (ADMIN only)
+      summary: Получить флаг
       responses:
         '200':
-          description: Flag details
           content:
             application/json:
               schema:
@@ -1140,7 +1137,7 @@ paths:
     delete:
       tags:
         - Flags
-      summary: Удалить флаг (ADMIN only)
+      summary: Удалить флаг
       responses:
         '204':
           description: Deleted
@@ -1155,7 +1152,7 @@ paths:
     get:
       tags:
         - Experiments
-      summary: Список экспериментов (фильтры по статусу/флагу)
+      summary: Список экспериментов
       parameters:
         - name: flagKey
           in: query
@@ -1373,7 +1370,6 @@ paths:
           schema: { type: string, format: uuid }
       responses:
         '200':
-          description: Status changed
           content:
             application/json:
               schema:
@@ -1397,7 +1393,6 @@ paths:
           schema: { type: string, format: uuid }
       responses:
         '200':
-          description: Status changed
           content:
             application/json:
               schema:
@@ -1429,7 +1424,6 @@ paths:
               $ref: '#/components/schemas/RejectExperimentRequest'
       responses:
         '200':
-          description: Status changed
           content:
             application/json:
               schema:
@@ -1513,7 +1507,6 @@ paths:
               $ref: '#/components/schemas/FinishRequest'
       responses:
         '200':
-          description: Status changed
           content:
             application/json:
               schema:
@@ -1539,7 +1532,6 @@ paths:
           schema: { type: string, format: uuid }
       responses:
         '200':
-          description: Status changed
           content:
             application/json:
               schema:
@@ -1596,7 +1588,7 @@ paths:
               $ref: '#/components/schemas/EventBatch'
       responses:
         '202':
-          description: Accepted for processing
+          description: принято
         '207':
           content:
             application/json:
@@ -1618,7 +1610,6 @@ paths:
               $ref: '#/components/schemas/EventTypeCreateRequest'
       responses:
         '201':
-          description: создан
           content:
             application/json:
               schema:
@@ -1704,7 +1695,6 @@ paths:
           schema: { type: string, format: date-time }
       responses:
         '200':
-          description: Report data
           content:
             application/json:
               schema:
