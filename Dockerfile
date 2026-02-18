@@ -18,7 +18,7 @@ RUN --mount=type=cache,target="/root/.cache/go-build" \
 
 FROM alpine:latest AS runner
 
-RUN apk add --no-cache curl tzdata
+RUN apk add --no-cache curl tzdata ca-certificates
 
 WORKDIR /app
 
