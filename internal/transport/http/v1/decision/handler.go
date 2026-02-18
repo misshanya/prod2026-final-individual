@@ -3,6 +3,7 @@ package decision
 import (
 	"net/http"
 	"prod3-2026/internal/engine"
+	"prod3-2026/internal/jwt"
 	"prod3-2026/internal/transport/http/mappers"
 	v1 "prod3-2026/internal/transport/http/v1"
 
@@ -12,14 +13,16 @@ import (
 )
 
 type Handler struct {
-	engine    *engine.Engine
-	validator *validator.Validate
+	engine     *engine.Engine
+	validator  *validator.Validate
+	jwtManager *jwt.Manager
 }
 
-func New(engine *engine.Engine) *Handler {
+func New(engine *engine.Engine, jwtManager *jwt.Manager) *Handler {
 	return &Handler{
-		engine:    engine,
-		validator: validator.New(),
+		engine:     engine,
+		validator:  validator.New(),
+		jwtManager: jwtManager,
 	}
 }
 
@@ -47,22 +50,18 @@ func (h *Handler) Decide(c echo.Context) error {
 			})
 			continue
 		}
-		decisionID := uuid.New()
+		decID := uuid.New()
+		decisionID, err := h.jwtManager.GenerateDecisionID(decID, value, datatype, variantId, variantName, expID, req.SubjectKey)
+		if err != nil {
+			errs = append(errs, v1.DecisionError{
+				Flag:    flagKey,
+				Message: "failed to generate decision ID",
+			})
+		}
 		fv, _ := mappers.ToFlagValue(value, *datatype)
 		decision := v1.Decision{
 			DecisionId: decisionID,
 			Value:      fv,
-		}
-		if expID != nil {
-			idStr := expID.String()
-			decision.ExperimentKey = &idStr
-		}
-		if variantId != uuid.Nil {
-			idStr := variantId.String()
-			decision.VariantId = &idStr
-		}
-		if variantName != "" {
-			decision.Variant = &variantName
 		}
 
 		resp.Decisions = append(resp.Decisions, decision)

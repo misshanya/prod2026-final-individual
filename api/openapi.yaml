@@ -372,16 +372,9 @@ components:
             validate: required
         decisionId:
           type: string
-          format: uuid
           description: "ID решения для ивентов"
           x-oapi-codegen-extra-tags:
             validate: required
-        experimentKey:
-          type: string
-        variantId:
-          type: string
-        variant:
-          type: string
 
     DecisionError:
       type: object
@@ -452,21 +445,11 @@ components:
             validate: required
         decisionId:
           type: string
-          format: uuid
           x-oapi-codegen-extra-tags:
             validate: required
-        subjectKey:
-          type: string
-          x-oapi-codegen-extra-tags:
-            validate: required
-        experimentId:
-          type: string
-          format: uuid
-        variantId:
-          type: string
-          format: uuid
         value:
           type: number
+          description: доп вэлью (например сумма покупки)
           format: double
         metadata:
           type: object
@@ -480,7 +463,6 @@ components:
       properties:
         decisionId:
           type: string
-          format: uuid
         name:
           type: string
         message:
@@ -1245,7 +1227,7 @@ paths:
           $ref: '#/components/responses/NotFound'
 
   /experimenters/{id}/approvers/{approverId}:
-    dwpost:
+    delete:
       tags:
         - Experiments
       parameters:

@@ -110,11 +110,11 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 
 	decisionEngine := engine.New(experimentsRepo, m)
 	a.decisionEngine = decisionEngine
-	decisionHandler := decision.New(decisionEngine)
+	decisionHandler := decision.New(decisionEngine, jwtManager)
 
 	eventsRepo := eventsrepo.New(a.dbPool)
 	eventsService := eventsservice.New(eventsRepo)
-	eventsHandler := eventshandler.New(eventsService)
+	eventsHandler := eventshandler.New(eventsService, jwtManager)
 
 	metricsRepo := metricsrepo.New(a.dbPool)
 	metricsService := metricsservice.New(metricsRepo)

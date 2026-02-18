@@ -42,7 +42,7 @@ func (r *Repo) BuildEngineConfig(ctx context.Context) (*engine.Configuration, er
 
 	for _, e := range dbExps {
 		exp := &engine.ExperimentConfig{
-			ID:           e.ID,
+			ID:           e.ExperimentID,
 			Name:         e.Name,
 			Salt:         e.ExperimentID.String(),
 			TrafficLimit: uint32(e.Traffic),

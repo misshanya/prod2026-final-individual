@@ -28,13 +28,23 @@ func (h *Handler) SendEvent(c echo.Context) error {
 			continue
 		}
 
+		decID, _, _, variantId, _, expID, sub, err := h.jwtManager.ParseDecisionID(e.DecisionId)
+		if err != nil {
+			errs = append(errs, v1.EventBatchError{
+				DecisionId: e.DecisionId,
+				Name:       e.EventName,
+				Message:    "invalid decision ID",
+			})
+			continue
+		}
+
 		// отдельно отправляем exposure
 		if e.EventName == "exposure" {
 			event := models.ExposureEvent{
-				DecisionID:   e.DecisionId,
-				SubjectKey:   e.SubjectKey,
-				ExperimentID: e.ExperimentId,
-				VariantID:    e.VariantId,
+				DecisionID:   decID,
+				SubjectKey:   sub,
+				ExperimentID: expID,
+				VariantID:    variantId,
 				Metadata:     e.Metadata,
 			}
 			err := h.service.SendExposureEvent(c.Request().Context(), event)
@@ -67,12 +77,12 @@ func (h *Handler) SendEvent(c echo.Context) error {
 		event := models.CustomEvent{
 			ID:         *e.Id,
 			EventName:  e.EventName,
-			DecisionID: e.DecisionId,
-			SubjectKey: e.SubjectKey,
+			DecisionID: decID,
+			SubjectKey: sub,
 			Metadata:   e.Metadata,
 			Value:      e.Value,
 		}
-		err := h.service.SendCustomEvent(c.Request().Context(), event)
+		err = h.service.SendCustomEvent(c.Request().Context(), event)
 		if err != nil {
 			if errors.Is(err, errorz.ErrUnknownEventType) {
 				errs = append(errs, v1.EventBatchError{

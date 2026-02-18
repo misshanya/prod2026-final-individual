@@ -22,7 +22,7 @@ type repo interface {
 	SetMinApprovalsRequired(ctx context.Context, id uuid.UUID, minApprovals int) error
 	RemoveApprover(ctx context.Context, experimenterId, approverId uuid.UUID) error
 	FinishExperiment(ctx context.Context, id uuid.UUID, result models.ExperimentResult, comment string) (*models.Experiment, error)
-	GetActiveExperimentsCount(ctx context.Context, flagKey string) (int64, error)
+	GetActiveExperimentsCount(ctx context.Context, flagKey string, expID uuid.UUID) (int64, error)
 	GetMetricsDefs(ctx context.Context, expID uuid.UUID) ([]models.MetricDef, error)
 	GetVariantStats(ctx context.Context, expID uuid.UUID, metricName string, from, to time.Time) ([]models.VariantStat, error)
 	GetVariant(ctx context.Context, variantID uuid.UUID) (*models.Variant, error)

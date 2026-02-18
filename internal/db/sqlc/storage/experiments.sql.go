@@ -226,11 +226,16 @@ func (q *Queries) FinishExperiment(ctx context.Context, arg FinishExperimentPara
 
 const getActiveExperimentsCount = `-- name: GetActiveExperimentsCount :one
 SELECT COUNT(DISTINCT experiment_id) FROM experiments
-WHERE status = 'RUNNING' OR status = 'PAUSED' AND flag_key = $1
+WHERE status = 'RUNNING' OR status = 'PAUSED' AND flag_key = $1 AND experiment_id != $2
 `
 
-func (q *Queries) GetActiveExperimentsCount(ctx context.Context, flagKey string) (int64, error) {
-	row := q.db.QueryRow(ctx, getActiveExperimentsCount, flagKey)
+type GetActiveExperimentsCountParams struct {
+	FlagKey      string
+	ExperimentID uuid.UUID
+}
+
+func (q *Queries) GetActiveExperimentsCount(ctx context.Context, arg GetActiveExperimentsCountParams) (int64, error) {
+	row := q.db.QueryRow(ctx, getActiveExperimentsCount, arg.FlagKey, arg.ExperimentID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err

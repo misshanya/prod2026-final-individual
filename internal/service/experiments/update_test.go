@@ -295,8 +295,8 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 				comment:    &comment,
 			},
 			setup: func(d deps) {
-				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, FlagKey: "key", Status: models.ExperimentStatusApproved}, nil)
-				d.repo.EXPECT().GetActiveExperimentsCount(mock.Anything, "key").Return(int64(0), nil)
+				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, ExperimentID: expID, FlagKey: "key", Status: models.ExperimentStatusApproved}, nil)
+				d.repo.EXPECT().GetActiveExperimentsCount(mock.Anything, "key", expID).Return(int64(0), nil)
 				d.transactor.EXPECT().RunInTx(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, f func(context.Context) error) error {
 					return f(ctx)
 				})

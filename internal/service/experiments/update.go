@@ -174,7 +174,7 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 			return nil, errorz.ErrForbidden
 		}
 
-		count, err := s.repo.GetActiveExperimentsCount(ctx, exp.FlagKey)
+		count, err := s.repo.GetActiveExperimentsCount(ctx, exp.FlagKey, exp.ExperimentID)
 		if err != nil {
 			return nil, err
 		}
