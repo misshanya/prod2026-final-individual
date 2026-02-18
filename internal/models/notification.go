@@ -16,13 +16,15 @@ type Notification struct {
 }
 
 type NotificationChannel struct {
-	ID      uuid.UUID
-	Type    string
-	Config  json.RawMessage
-	Enabled bool
+	ID        uuid.UUID
+	Name      string
+	Type      string
+	EventType string
+	Config    json.RawMessage
+	Enabled   bool
 }
 
 type NotificationChannelTelegramConfig struct {
 	Token  string `json:"token"`
-	ChatID int64  `json:"chat_id"`
+	ChatID string `json:"chat_id"`
 }

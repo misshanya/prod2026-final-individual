@@ -81,6 +81,38 @@ func (q *Queries) EnqueueNotification(ctx context.Context, arg EnqueueNotificati
 	return err
 }
 
+const getAllNotificationChannels = `-- name: GetAllNotificationChannels :many
+SELECT id, type, event_type, name, config, is_enabled, created_at FROM notification_channels
+`
+
+func (q *Queries) GetAllNotificationChannels(ctx context.Context) ([]NotificationChannel, error) {
+	rows, err := q.db.Query(ctx, getAllNotificationChannels)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []NotificationChannel
+	for rows.Next() {
+		var i NotificationChannel
+		if err := rows.Scan(
+			&i.ID,
+			&i.Type,
+			&i.EventType,
+			&i.Name,
+			&i.Config,
+			&i.IsEnabled,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getPendingNotifications = `-- name: GetPendingNotifications :many
 SELECT id, event_type, payload, status, created_at FROM notification_queue WHERE status = 'pending' LIMIT 10 FOR UPDATE SKIP LOCKED
 `

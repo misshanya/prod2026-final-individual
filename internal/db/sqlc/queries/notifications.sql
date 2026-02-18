@@ -29,6 +29,9 @@ INSERT INTO notification_channels (
 SELECT * FROM notification_channels
 LIMIT $1 OFFSET $2;
 
+-- name: GetAllNotificationChannels :many
+SELECT * FROM notification_channels;
+
 -- name: DeleteNotificationChannel :exec
 DELETE FROM notification_channels
 WHERE id = $1;

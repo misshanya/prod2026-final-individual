@@ -66,12 +66,13 @@ import (
 )
 
 type App struct {
-	cfg             *config.Config
-	l               *slog.Logger
-	e               *echo.Echo
-	dbPool          *pgxpool.Pool
-	decisionEngine  *engine.Engine
-	guardrailWorker *guardrail.Worker
+	cfg                 *config.Config
+	l                   *slog.Logger
+	e                   *echo.Echo
+	dbPool              *pgxpool.Pool
+	decisionEngine      *engine.Engine
+	guardrailWorker     *guardrail.Worker
+	notificationService *notificationsservice.Service
 }
 
 // New creates and initializes a new instance of App
@@ -109,6 +110,7 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 
 	notificationsRepo := notificationsrepo.New(a.dbPool)
 	notificationsService := notificationsservice.New(notificationsRepo)
+	a.notificationService = notificationsService
 
 	experimentsRepo := experimentsrepo.New(a.dbPool)
 	experimentsService := experimentsservice.New(experimentsRepo, usersService, flagsService, notificationsService, transactor)
@@ -195,6 +197,7 @@ func (a *App) Start(ctx context.Context, errChan chan<- error) {
 
 	go a.decisionEngine.StartPoller(ctx)
 	go a.guardrailWorker.Start(ctx)
+	go a.notificationService.ProcessNotifications(ctx)
 
 	if err := a.e.Start(a.cfg.HttpSrv.Addr); err != nil {
 		errChan <- err
