@@ -20,7 +20,7 @@ type repo interface {
 }
 
 type notificationService interface {
-	Enqueue(ctx context.Context, notification models.Notification) error
+	Enqueue(ctx context.Context, notification models.Notification, fingerprint string, throttlingSecs float64) error
 }
 
 type expRepo interface {
@@ -110,7 +110,9 @@ func (w *Worker) Start(ctx context.Context) {
 							if err := w.notificationService.Enqueue(txCtx, models.Notification{
 								EventType: "guardrail_triggered",
 								Payload:   fmt.Sprintf("Guardrail %s триггернулся!", rule.ID.String()),
-							}); err != nil {
+							},
+								fmt.Sprintf("guardrail_triggered_%s", rule.ID.String()), 600,
+							); err != nil {
 								slog.Default().Error("error enqueuing guardrail trigger notification", "err", err.Error(), "guardrail_id", rule.ID, "experiment_id", rule.ExperimentID)
 								return err
 							}

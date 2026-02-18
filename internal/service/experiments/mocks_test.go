@@ -1682,16 +1682,16 @@ func (_m *mocknotificationService) EXPECT() *mocknotificationService_Expecter {
 }
 
 // Enqueue provides a mock function for the type mocknotificationService
-func (_mock *mocknotificationService) Enqueue(ctx context.Context, notification models.Notification) error {
-	ret := _mock.Called(ctx, notification)
+func (_mock *mocknotificationService) Enqueue(ctx context.Context, notification models.Notification, fingerprint string, throttlingSecs float64) error {
+	ret := _mock.Called(ctx, notification, fingerprint, throttlingSecs)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Enqueue")
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, models.Notification) error); ok {
-		r0 = returnFunc(ctx, notification)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, models.Notification, string, float64) error); ok {
+		r0 = returnFunc(ctx, notification, fingerprint, throttlingSecs)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -1706,11 +1706,13 @@ type mocknotificationService_Enqueue_Call struct {
 // Enqueue is a helper method to define mock.On call
 //   - ctx context.Context
 //   - notification models.Notification
-func (_e *mocknotificationService_Expecter) Enqueue(ctx interface{}, notification interface{}) *mocknotificationService_Enqueue_Call {
-	return &mocknotificationService_Enqueue_Call{Call: _e.mock.On("Enqueue", ctx, notification)}
+//   - fingerprint string
+//   - throttlingSecs float64
+func (_e *mocknotificationService_Expecter) Enqueue(ctx interface{}, notification interface{}, fingerprint interface{}, throttlingSecs interface{}) *mocknotificationService_Enqueue_Call {
+	return &mocknotificationService_Enqueue_Call{Call: _e.mock.On("Enqueue", ctx, notification, fingerprint, throttlingSecs)}
 }
 
-func (_c *mocknotificationService_Enqueue_Call) Run(run func(ctx context.Context, notification models.Notification)) *mocknotificationService_Enqueue_Call {
+func (_c *mocknotificationService_Enqueue_Call) Run(run func(ctx context.Context, notification models.Notification, fingerprint string, throttlingSecs float64)) *mocknotificationService_Enqueue_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1720,9 +1722,19 @@ func (_c *mocknotificationService_Enqueue_Call) Run(run func(ctx context.Context
 		if args[1] != nil {
 			arg1 = args[1].(models.Notification)
 		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 float64
+		if args[3] != nil {
+			arg3 = args[3].(float64)
+		}
 		run(
 			arg0,
 			arg1,
+			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -1733,7 +1745,7 @@ func (_c *mocknotificationService_Enqueue_Call) Return(err error) *mocknotificat
 	return _c
 }
 
-func (_c *mocknotificationService_Enqueue_Call) RunAndReturn(run func(ctx context.Context, notification models.Notification) error) *mocknotificationService_Enqueue_Call {
+func (_c *mocknotificationService_Enqueue_Call) RunAndReturn(run func(ctx context.Context, notification models.Notification, fingerprint string, throttlingSecs float64) error) *mocknotificationService_Enqueue_Call {
 	_c.Call.Return(run)
 	return _c
 }

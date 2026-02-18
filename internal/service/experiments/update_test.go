@@ -360,7 +360,7 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 				d.repo.EXPECT().FinishExperiment(mock.Anything, expID, models.ExperimentResult{Type: "ROLLOUT", WinnerVariantID: &winnerID}, comment).Return(&models.Experiment{ID: expID, Status: models.ExperimentStatusFinished}, nil)
 				d.repo.EXPECT().GetVariant(mock.Anything, winnerID).Return(&models.Variant{Value: "val"}, nil)
 				d.flagsService.EXPECT().UpdateDefaultValue(mock.Anything, "key", "val").Return(nil)
-				d.notificationService.EXPECT().Enqueue(mock.Anything, mock.Anything).Return(nil)
+				d.notificationService.EXPECT().Enqueue(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil)
 			},
 			want:    &models.Experiment{ID: expID, Status: models.ExperimentStatusFinished},
 			wantErr: false,

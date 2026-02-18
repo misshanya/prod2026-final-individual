@@ -8,7 +8,7 @@ import (
 )
 
 type repo interface {
-	Enqueue(ctx context.Context, notification models.Notification) error
+	Enqueue(ctx context.Context, notification models.Notification, fingerprint string, throttlingSecs float64) error
 	GetPending(ctx context.Context) ([]*models.Notification, error)
 	ChangeNotificationStatus(ctx context.Context, id uuid.UUID, status string) error
 	GetChannels(ctx context.Context) ([]*models.NotificationChannel, error)

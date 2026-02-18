@@ -267,11 +267,12 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 			err = s.notificationService.Enqueue(txCtx, models.Notification{
 				EventType: "experiment_finished",
 				Payload:   fmt.Sprintf("Эксперимент \"%s\" завершен!", exp.Name),
-			})
+			},
+				fmt.Sprintf("experiment_finished_%s", exp.ExperimentID.String()), 600,
+			)
 			if err != nil {
 				return fmt.Errorf("failed to enqueue experiment finished notification: %w", err)
 			}
-
 			return nil
 		})
 		if err != nil {

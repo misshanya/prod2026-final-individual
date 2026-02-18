@@ -67,7 +67,7 @@ func TestWorker_Start(t *testing.T) {
 				}).Maybe()
 
 				repo.EXPECT().LogGuardrailTrigger(mock.Anything, mock.Anything).Return(nil).Maybe()
-				notificationService.EXPECT().Enqueue(mock.Anything, mock.Anything).Return(nil).Maybe()
+				notificationService.EXPECT().Enqueue(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil).Maybe()
 			},
 		},
 		{

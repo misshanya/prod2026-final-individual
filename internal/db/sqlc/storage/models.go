@@ -144,6 +144,11 @@ type NotificationQueue struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type NotificationThrottling struct {
+	Fingerprint string
+	LastSentAt  pgtype.Timestamptz
+}
+
 type Setting struct {
 	Key   string
 	Value string

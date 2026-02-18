@@ -7,7 +7,7 @@ import (
 	"prod3-2026/internal/repository"
 )
 
-func (r *repo) Enqueue(ctx context.Context, n models.Notification) error {
+func (r *repo) Enqueue(ctx context.Context, n models.Notification, fingerprint string, throttlingSecs float64) error {
 	var q *storage.Queries
 	tx := repository.ExtractTx(ctx)
 	if tx != nil {
@@ -16,7 +16,9 @@ func (r *repo) Enqueue(ctx context.Context, n models.Notification) error {
 		q = r.q
 	}
 	return q.EnqueueNotification(ctx, storage.EnqueueNotificationParams{
-		EventType: n.EventType,
-		Payload:   n.Payload,
+		EventType:   n.EventType,
+		Payload:     n.Payload,
+		Fingerprint: fingerprint,
+		Secs:        throttlingSecs,
 	})
 }

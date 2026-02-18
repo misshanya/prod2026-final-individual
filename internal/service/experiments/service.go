@@ -42,7 +42,7 @@ type flagsService interface {
 }
 
 type notificationService interface {
-	Enqueue(ctx context.Context, notification models.Notification) error
+	Enqueue(ctx context.Context, notification models.Notification, fingerprint string, throttlingSecs float64) error
 }
 
 type service struct {

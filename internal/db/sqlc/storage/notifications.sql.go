@@ -63,21 +63,35 @@ func (q *Queries) DeleteNotificationChannel(ctx context.Context, id uuid.UUID) e
 }
 
 const enqueueNotification = `-- name: EnqueueNotification :exec
+WITH throttled AS (
+    INSERT INTO notification_throttling (fingerprint, last_sent_at)
+           VALUES ($1, now())
+           ON CONFLICT (fingerprint) DO UPDATE SET
+            last_sent_at = EXCLUDED.last_sent_at
+           WHERE notification_throttling.last_sent_at < now() - make_interval(secs => $4)
+           RETURNING fingerprint
+)
 INSERT INTO notification_queue (
     event_type,
     payload
-) VALUES (
-    $1, $2
-)
+) SELECT $2, $3
+FROM throttled
 `
 
 type EnqueueNotificationParams struct {
-	EventType string
-	Payload   string
+	Fingerprint string
+	EventType   string
+	Payload     string
+	Secs        float64
 }
 
 func (q *Queries) EnqueueNotification(ctx context.Context, arg EnqueueNotificationParams) error {
-	_, err := q.db.Exec(ctx, enqueueNotification, arg.EventType, arg.Payload)
+	_, err := q.db.Exec(ctx, enqueueNotification,
+		arg.Fingerprint,
+		arg.EventType,
+		arg.Payload,
+		arg.Secs,
+	)
 	return err
 }
 
