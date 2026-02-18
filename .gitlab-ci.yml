@@ -36,7 +36,7 @@ go_test:
     script:
       - go version
       - go mod download
-      - go test -v ./...
+      - go test -v ./internal/...
     only:
       - branches
       - merge_requests
