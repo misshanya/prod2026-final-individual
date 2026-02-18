@@ -3,11 +3,14 @@ package engine
 import (
 	"context"
 	"log/slog"
+	"prod3-2026/internal/models"
 	"time"
 )
 
 type expRepo interface {
-	BuildEngineConfig(ctx context.Context) (*Configuration, error)
+	GetFlags(ctx context.Context) ([]models.Flag, error)
+	GetActiveExperiments(ctx context.Context) ([]models.Experiment, error)
+	GetGlobalHoldout(ctx context.Context) (uint32, error)
 }
 
 func (e *Engine) StartPoller(ctx context.Context) {
@@ -18,7 +21,7 @@ func (e *Engine) StartPoller(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			newConfig, err := e.expRepo.BuildEngineConfig(ctx)
+			newConfig, err := e.newConfiguration(ctx)
 			if err != nil {
 				slog.Default().Error("failed to build engine config", "error", err)
 				continue

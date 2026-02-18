@@ -9,7 +9,6 @@ import (
 	"github.com/expr-lang/expr"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 )
 
 func TestNew(t *testing.T) {
@@ -145,7 +144,7 @@ func TestEngine_Resolve(t *testing.T) {
 			},
 			config: &Configuration{
 				Flags:                config.Flags,
-				GlobalHoldoutPercent: 10000, // 100% holdout
+				GlobalHoldoutPercent: 10000,
 			},
 			setup: func(d deps) {
 				d.metrics.EXPECT().DecisionMade().Return()
@@ -187,21 +186,8 @@ func TestEngine_StartPoller(t *testing.T) {
 	metrics := newMockmetrics(t)
 	e := New(repo, metrics)
 
-	config := &Configuration{
-		GlobalHoldoutPercent: 50,
-	}
-
-	repo.EXPECT().BuildEngineConfig(mock.Anything).Return(config, nil).Maybe()
-
-	// Since StartPoller runs an infinite loop with a ticker, testing it precisely is tricky without refactoring to inject the ticker or using a short timeout.
-	// We'll just start it and cancel context to ensure it exits.
-	// To actually verify it calls BuildEngineConfig, we rely on the mock expectation.
-	// Note: The ticker in StartPoller is hardcoded to 10s, so this test might just exit immediately if we cancel quickly, potentially not triggering the loop body if the ticker doesn't fire immediately.
-	// StartPoller uses time.NewTicker, which ticks *after* the duration. So we won't see a tick unless we wait 10s or refactor.
-	// Assuming we can't refactor for now, we'll skip waiting for the tick and just verify start/stop mechanics.
-
 	ctx, cancel := context.WithCancel(context.Background())
-	cancel() // Cancel immediately
+	cancel()
 	e.StartPoller(ctx)
 }
 

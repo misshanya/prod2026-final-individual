@@ -6,6 +6,7 @@ package engine
 
 import (
 	"context"
+	"prod3-2026/internal/models"
 
 	mock "github.com/stretchr/testify/mock"
 )
@@ -97,24 +98,24 @@ func (_m *mockexpRepo) EXPECT() *mockexpRepo_Expecter {
 	return &mockexpRepo_Expecter{mock: &_m.Mock}
 }
 
-// BuildEngineConfig provides a mock function for the type mockexpRepo
-func (_mock *mockexpRepo) BuildEngineConfig(ctx context.Context) (*Configuration, error) {
+// GetActiveExperiments provides a mock function for the type mockexpRepo
+func (_mock *mockexpRepo) GetActiveExperiments(ctx context.Context) ([]models.Experiment, error) {
 	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
-		panic("no return value specified for BuildEngineConfig")
+		panic("no return value specified for GetActiveExperiments")
 	}
 
-	var r0 *Configuration
+	var r0 []models.Experiment
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) (*Configuration, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]models.Experiment, error)); ok {
 		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) *Configuration); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []models.Experiment); ok {
 		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*Configuration)
+			r0 = ret.Get(0).([]models.Experiment)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
@@ -125,18 +126,18 @@ func (_mock *mockexpRepo) BuildEngineConfig(ctx context.Context) (*Configuration
 	return r0, r1
 }
 
-// mockexpRepo_BuildEngineConfig_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'BuildEngineConfig'
-type mockexpRepo_BuildEngineConfig_Call struct {
+// mockexpRepo_GetActiveExperiments_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetActiveExperiments'
+type mockexpRepo_GetActiveExperiments_Call struct {
 	*mock.Call
 }
 
-// BuildEngineConfig is a helper method to define mock.On call
+// GetActiveExperiments is a helper method to define mock.On call
 //   - ctx context.Context
-func (_e *mockexpRepo_Expecter) BuildEngineConfig(ctx interface{}) *mockexpRepo_BuildEngineConfig_Call {
-	return &mockexpRepo_BuildEngineConfig_Call{Call: _e.mock.On("BuildEngineConfig", ctx)}
+func (_e *mockexpRepo_Expecter) GetActiveExperiments(ctx interface{}) *mockexpRepo_GetActiveExperiments_Call {
+	return &mockexpRepo_GetActiveExperiments_Call{Call: _e.mock.On("GetActiveExperiments", ctx)}
 }
 
-func (_c *mockexpRepo_BuildEngineConfig_Call) Run(run func(ctx context.Context)) *mockexpRepo_BuildEngineConfig_Call {
+func (_c *mockexpRepo_GetActiveExperiments_Call) Run(run func(ctx context.Context)) *mockexpRepo_GetActiveExperiments_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -149,12 +150,134 @@ func (_c *mockexpRepo_BuildEngineConfig_Call) Run(run func(ctx context.Context))
 	return _c
 }
 
-func (_c *mockexpRepo_BuildEngineConfig_Call) Return(configuration *Configuration, err error) *mockexpRepo_BuildEngineConfig_Call {
-	_c.Call.Return(configuration, err)
+func (_c *mockexpRepo_GetActiveExperiments_Call) Return(experiments []models.Experiment, err error) *mockexpRepo_GetActiveExperiments_Call {
+	_c.Call.Return(experiments, err)
 	return _c
 }
 
-func (_c *mockexpRepo_BuildEngineConfig_Call) RunAndReturn(run func(ctx context.Context) (*Configuration, error)) *mockexpRepo_BuildEngineConfig_Call {
+func (_c *mockexpRepo_GetActiveExperiments_Call) RunAndReturn(run func(ctx context.Context) ([]models.Experiment, error)) *mockexpRepo_GetActiveExperiments_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetFlags provides a mock function for the type mockexpRepo
+func (_mock *mockexpRepo) GetFlags(ctx context.Context) ([]models.Flag, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetFlags")
+	}
+
+	var r0 []models.Flag
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]models.Flag, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []models.Flag); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]models.Flag)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// mockexpRepo_GetFlags_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetFlags'
+type mockexpRepo_GetFlags_Call struct {
+	*mock.Call
+}
+
+// GetFlags is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *mockexpRepo_Expecter) GetFlags(ctx interface{}) *mockexpRepo_GetFlags_Call {
+	return &mockexpRepo_GetFlags_Call{Call: _e.mock.On("GetFlags", ctx)}
+}
+
+func (_c *mockexpRepo_GetFlags_Call) Run(run func(ctx context.Context)) *mockexpRepo_GetFlags_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockexpRepo_GetFlags_Call) Return(flags []models.Flag, err error) *mockexpRepo_GetFlags_Call {
+	_c.Call.Return(flags, err)
+	return _c
+}
+
+func (_c *mockexpRepo_GetFlags_Call) RunAndReturn(run func(ctx context.Context) ([]models.Flag, error)) *mockexpRepo_GetFlags_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetGlobalHoldout provides a mock function for the type mockexpRepo
+func (_mock *mockexpRepo) GetGlobalHoldout(ctx context.Context) (uint32, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetGlobalHoldout")
+	}
+
+	var r0 uint32
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (uint32, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) uint32); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Get(0).(uint32)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// mockexpRepo_GetGlobalHoldout_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetGlobalHoldout'
+type mockexpRepo_GetGlobalHoldout_Call struct {
+	*mock.Call
+}
+
+// GetGlobalHoldout is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *mockexpRepo_Expecter) GetGlobalHoldout(ctx interface{}) *mockexpRepo_GetGlobalHoldout_Call {
+	return &mockexpRepo_GetGlobalHoldout_Call{Call: _e.mock.On("GetGlobalHoldout", ctx)}
+}
+
+func (_c *mockexpRepo_GetGlobalHoldout_Call) Run(run func(ctx context.Context)) *mockexpRepo_GetGlobalHoldout_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockexpRepo_GetGlobalHoldout_Call) Return(v uint32, err error) *mockexpRepo_GetGlobalHoldout_Call {
+	_c.Call.Return(v, err)
+	return _c
+}
+
+func (_c *mockexpRepo_GetGlobalHoldout_Call) RunAndReturn(run func(ctx context.Context) (uint32, error)) *mockexpRepo_GetGlobalHoldout_Call {
 	_c.Call.Return(run)
 	return _c
 }
