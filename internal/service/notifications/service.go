@@ -19,13 +19,16 @@ type repo interface {
 }
 
 type Service struct {
-	repo     repo
-	tgSender sender
+	repo repo
+
+	tgSender    sender
+	slackSender sender
 }
 
 func New(repo repo) *Service {
 	return &Service{
-		repo:     repo,
-		tgSender: NewTelegramSender(),
+		repo:        repo,
+		tgSender:    NewTelegramSender(),
+		slackSender: NewSlackSender(),
 	}
 }

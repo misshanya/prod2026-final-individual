@@ -28,3 +28,7 @@ type NotificationChannelTelegramConfig struct {
 	Token  string `json:"token"`
 	ChatID string `json:"chat_id"`
 }
+
+type NotificationSlackConfig struct {
+	WebhookURL string `json:"webhook_url"`
+}
