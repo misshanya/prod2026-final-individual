@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-const baseURL = "http://localhost:8080/api/v1"
+const baseURL = "http://localhost/api/v1"
 const adminEmail = "admin@example.com"
 const adminPassword = "qwerty1234"
 
@@ -95,6 +95,39 @@ func TestCreateExperimenter(t *testing.T) {
 	}
 }
 
+func TestCreateExperimenterAlreadyExists(t *testing.T) {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	payload := map[string]any{
+		"email":    experimenterEmail,
+		"password": "password123",
+		"role":     "EXPERIMENTER",
+	}
+
+	b, _ := json.Marshal(payload)
+
+	req, err := http.NewRequest(http.MethodPost, baseURL+"/users", bytes.NewBuffer(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+adminToken)
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusConflict {
+		t.Fatalf("expected status 409, got %d", resp.StatusCode)
+	}
+}
+
 func TestCreateApprover(t *testing.T) {
 	client := &http.Client{
 		Timeout: 5 * time.Second,
@@ -158,6 +191,39 @@ func TestCreateFlag(t *testing.T) {
 
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("expected status 201, got %d", resp.StatusCode)
+	}
+}
+
+func TestCreateAlreadyExists(t *testing.T) {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	payload := map[string]any{
+		"key":          flagKey,
+		"defaultValue": "testingdefault",
+		"valueType":    "string",
+	}
+
+	b, _ := json.Marshal(payload)
+
+	req, err := http.NewRequest(http.MethodPost, baseURL+"/flags", bytes.NewBuffer(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+adminToken)
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusConflict {
+		t.Fatalf("expected status 409, got %d", resp.StatusCode)
 	}
 }
 
