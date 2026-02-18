@@ -61,6 +61,7 @@ import (
 
 	notificationsrepo "prod3-2026/internal/repository/notifications"
 	notificationsservice "prod3-2026/internal/service/notifications"
+	notificationshandler "prod3-2026/internal/transport/http/v1/notifications"
 
 	mymiddleware "prod3-2026/internal/transport/http/middleware"
 )
@@ -111,6 +112,7 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 	notificationsRepo := notificationsrepo.New(a.dbPool)
 	notificationsService := notificationsservice.New(notificationsRepo)
 	a.notificationService = notificationsService
+	notificationsHandler := notificationshandler.New(notificationsService)
 
 	experimentsRepo := experimentsrepo.New(a.dbPool)
 	experimentsService := experimentsservice.New(experimentsRepo, usersService, flagsService, notificationsService, transactor)
@@ -144,6 +146,7 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 		eventsHandler,
 		metricsHandler,
 		guardrailsHandler,
+		notificationsHandler,
 		readinessService,
 	)
 

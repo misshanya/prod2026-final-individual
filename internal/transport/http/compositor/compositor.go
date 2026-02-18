@@ -12,6 +12,7 @@ import (
 	"prod3-2026/internal/transport/http/v1/flags"
 	"prod3-2026/internal/transport/http/v1/guardrails"
 	"prod3-2026/internal/transport/http/v1/metrics"
+	"prod3-2026/internal/transport/http/v1/notifications"
 	"prod3-2026/internal/transport/http/v1/users"
 
 	"github.com/google/uuid"
@@ -31,6 +32,7 @@ type Compositor struct {
 	events           *events.Handler
 	metrics          *metrics.Handler
 	guardrails       *guardrails.Handler
+	notifications    *notifications.Handler
 	readinessService readinessService
 }
 
@@ -42,6 +44,7 @@ func New(
 	events *events.Handler,
 	metrics *metrics.Handler,
 	guardrails *guardrails.Handler,
+	notifications *notifications.Handler,
 	readinessService readinessService,
 ) *Compositor {
 	return &Compositor{
@@ -52,6 +55,7 @@ func New(
 		events:           events,
 		metrics:          metrics,
 		guardrails:       guardrails,
+		notifications:    notifications,
 		readinessService: readinessService,
 	}
 }
@@ -358,4 +362,27 @@ func (c *Compositor) DeleteExperimentsExperimentIdGuardrailsId(ctx echo.Context,
 
 func (c *Compositor) GetExperimentsExperimentIdGuardrailsLogs(ctx echo.Context, experimentId types.UUID, params v1.GetExperimentsExperimentIdGuardrailsLogsParams) error {
 	return c.guardrails.ListGuardrailsLogsByExperiment(ctx, experimentId, params)
+}
+
+// Notifications
+
+func (c *Compositor) PostNotificationsChannels(ctx echo.Context) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
+	return c.notifications.CreateChannel(ctx)
+}
+
+func (c *Compositor) GetNotificationsChannels(ctx echo.Context, params v1.GetNotificationsChannelsParams) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
+	return c.notifications.ListChannels(ctx, params)
+}
+
+func (c *Compositor) DeleteNotificationsChannelsId(ctx echo.Context, id types.UUID) error {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+		return err
+	}
+	return c.notifications.DeleteChannel(ctx, id)
 }

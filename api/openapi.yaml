@@ -713,6 +713,61 @@ components:
           type: string
           format: date-time
 
+    NotificationChannel:
+      type: object
+      required:
+            - id
+            - type
+            - eventType
+            - name
+            - config
+            - isEnabled
+            - createdAt
+      properties:
+        id:
+            type: string
+            format: uuid
+        type:
+            type: string
+            enum: [ telegram ]
+        eventType:
+            type: string
+            enum: [ experiment_finished, guardrail_triggered ]
+        name:
+            type: string
+        config:
+            type: object
+            additionalProperties: true
+            description: конфигурация токена, чата и тд. Для Telegram - token (string) и chat_id (string)
+            x-go-type: json.RawMessage
+        isEnabled:
+            type: boolean
+
+    NotificationChannelCreate:
+      type: object
+      required:
+        - type
+        - eventType
+        - name
+        - config
+        - isEnabled
+      properties:
+        type:
+          type: string
+          enum: [ telegram ]
+        eventType:
+          type: string
+          enum: [ experiment_finished, guardrail_triggered ]
+        name:
+          type: string
+        config:
+          type: object
+          additionalProperties: true
+          description: конфигурация токена, чата и тд. Для Telegram - token (string) и chat_id (string)
+          x-go-type: json.RawMessage
+        isEnabled:
+          type: boolean
+
     Error:
       type: object
       required: [ slug, code ]
@@ -781,6 +836,8 @@ tags:
     description: Аналитика
   - name: Guardrails
     description: Правила для guardrail
+  - name: Notifications
+    description: Настройка каналов уведомлений
 
 paths:
   /health:
@@ -1950,6 +2007,94 @@ paths:
                     $ref: '#/components/schemas/GuardrailLog'
         '400':
             $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /notifications/channels:
+    post:
+      tags:
+        - Notifications
+      summary: Создать канал уведомлений
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationChannelCreate'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationChannel'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      tags:
+        - Notifications
+      summary: Список каналов
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificationChannel'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /notifications/channels/{id}:
+    delete:
+      tags:
+        - Notifications
+      summary: Удаление канала
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+              type: string
+              format: uuid
+      responses:
+        '204':
+          description: удалено
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':

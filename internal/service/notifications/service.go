@@ -12,6 +12,10 @@ type repo interface {
 	GetPending(ctx context.Context) ([]*models.Notification, error)
 	ChangeNotificationStatus(ctx context.Context, id uuid.UUID, status string) error
 	GetChannels(ctx context.Context) ([]*models.NotificationChannel, error)
+
+	CreateChannel(ctx context.Context, channel models.NotificationChannel) (*models.NotificationChannel, error)
+	ListChannels(ctx context.Context, limit, offset int32) ([]*models.NotificationChannel, error)
+	DeleteChannel(ctx context.Context, id uuid.UUID) error
 }
 
 type Service struct {
