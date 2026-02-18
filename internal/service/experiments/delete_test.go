@@ -40,8 +40,9 @@ func TestService_DeleteExperiment(t *testing.T) {
 			repo := newMockrepo(t)
 			userService := newMockuserService(t)
 			flagsService := newMockflagsService(t)
+			notificationService := newMocknotificationService(t)
 			transactor := newMocktransactor(t)
-			s := New(repo, userService, flagsService, transactor)
+			s := New(repo, userService, flagsService, notificationService, transactor)
 			if tt.setup != nil {
 				tt.setup(deps{repo: repo})
 			}

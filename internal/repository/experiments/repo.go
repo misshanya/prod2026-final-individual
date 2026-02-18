@@ -214,12 +214,20 @@ func (r *Repo) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, status 
 }
 
 func (r *Repo) FinishExperiment(ctx context.Context, id uuid.UUID, res models.ExperimentResult, comment string) (*models.Experiment, error) {
+	var q *storage.Queries
+	tx := repository.ExtractTx(ctx)
+	if tx != nil {
+		q = r.q.WithTx(tx)
+	} else {
+		q = r.q
+	}
+
 	var winnerID pgtype.UUID
 	if res.WinnerVariantID != nil {
 		winnerID = pgtype.UUID{Bytes: *res.WinnerVariantID, Valid: true}
 	}
 
-	row, err := r.q.FinishExperiment(ctx, storage.FinishExperimentParams{
+	row, err := q.FinishExperiment(ctx, storage.FinishExperimentParams{
 		ID:              id,
 		ResultType:      pgtype.Text{String: res.Type, Valid: true},
 		WinnerVariantID: winnerID,
@@ -230,7 +238,7 @@ func (r *Repo) FinishExperiment(ctx context.Context, id uuid.UUID, res models.Ex
 		return nil, err
 	}
 
-	variants, err := r.q.GetExperimentVariants(ctx, row.ID)
+	variants, err := q.GetExperimentVariants(ctx, row.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -340,6 +348,13 @@ func (r *Repo) DeleteExperiment(ctx context.Context, id uuid.UUID) error {
 }
 
 func (r *Repo) LogExperimentAction(ctx context.Context, experimentID uuid.UUID, userID uuid.UUID, action string, comment *string) error {
+	var q *storage.Queries
+	tx := repository.ExtractTx(ctx)
+	if tx != nil {
+		q = r.q.WithTx(tx)
+	} else {
+		q = r.q
+	}
 	params := storage.LogExperimentActionParams{
 		ExperimentID: experimentID,
 		UserID:       userID,
@@ -348,7 +363,7 @@ func (r *Repo) LogExperimentAction(ctx context.Context, experimentID uuid.UUID, 
 	if comment != nil {
 		params.Comment = pgtype.Text{String: *comment, Valid: true}
 	}
-	return r.q.LogExperimentAction(ctx, params)
+	return q.LogExperimentAction(ctx, params)
 }
 
 func (r *Repo) GetActiveExperimentsCount(ctx context.Context, flagKey string, expID uuid.UUID) (int64, error) {

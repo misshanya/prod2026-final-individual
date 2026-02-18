@@ -28,6 +28,7 @@ func (t *Transactor) RunInTx(ctx context.Context, fn func(context.Context) error
 		if rbErr := tx.Rollback(ctx); rbErr != nil {
 			return rbErr
 		}
+		return err
 	}
 
 	return tx.Commit(ctx)

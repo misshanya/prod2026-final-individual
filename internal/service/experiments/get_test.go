@@ -48,8 +48,9 @@ func TestService_GetExperiment(t *testing.T) {
 			repo := newMockrepo(t)
 			userService := newMockuserService(t)
 			flagsService := newMockflagsService(t)
+			notificationService := newMocknotificationService(t)
 			transactor := newMocktransactor(t)
-			s := New(repo, userService, flagsService, transactor)
+			s := New(repo, userService, flagsService, notificationService, transactor)
 			if tt.setup != nil {
 				tt.setup(deps{repo: repo})
 			}
@@ -107,8 +108,9 @@ func TestService_ListExperiments(t *testing.T) {
 			repo := newMockrepo(t)
 			userService := newMockuserService(t)
 			flagsService := newMockflagsService(t)
+			notificationService := newMocknotificationService(t)
 			transactor := newMocktransactor(t)
-			s := New(repo, userService, flagsService, transactor)
+			s := New(repo, userService, flagsService, notificationService, transactor)
 			if tt.setup != nil {
 				tt.setup(deps{repo: repo})
 			}

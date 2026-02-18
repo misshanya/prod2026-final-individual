@@ -59,6 +59,9 @@ import (
 	guardrailsservice "prod3-2026/internal/service/guardrails"
 	guardrailshandler "prod3-2026/internal/transport/http/v1/guardrails"
 
+	notificationsrepo "prod3-2026/internal/repository/notifications"
+	notificationsservice "prod3-2026/internal/service/notifications"
+
 	mymiddleware "prod3-2026/internal/transport/http/middleware"
 )
 
@@ -104,8 +107,11 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 	flagsService := flagsservice.New(flagsRepo)
 	flagsHandler := flagshandler.New(flagsService)
 
+	notificationsRepo := notificationsrepo.New(a.dbPool)
+	notificationsService := notificationsservice.New(notificationsRepo)
+
 	experimentsRepo := experimentsrepo.New(a.dbPool)
-	experimentsService := experimentsservice.New(experimentsRepo, usersService, flagsService, transactor)
+	experimentsService := experimentsservice.New(experimentsRepo, usersService, flagsService, notificationsService, transactor)
 	experimentsHandler := experimentshandler.New(experimentsService)
 
 	decisionEngine := engine.New(experimentsRepo, m)

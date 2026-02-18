@@ -41,18 +41,30 @@ type flagsService interface {
 	UpdateDefaultValue(ctx context.Context, id string, defaultValue string) error
 }
 
-type service struct {
-	repo         repo
-	userService  userService
-	flagsService flagsService
-	transactor   transactor
+type notificationService interface {
+	Enqueue(ctx context.Context, notification models.Notification) error
 }
 
-func New(repo repo, userService userService, flagsService flagsService, transactor transactor) *service {
+type service struct {
+	repo                repo
+	userService         userService
+	flagsService        flagsService
+	notificationService notificationService
+	transactor          transactor
+}
+
+func New(
+	repo repo,
+	userService userService,
+	flagsService flagsService,
+	notification notificationService,
+	transactor transactor,
+) *service {
 	return &service{
-		repo:         repo,
-		userService:  userService,
-		flagsService: flagsService,
-		transactor:   transactor,
+		repo:                repo,
+		userService:         userService,
+		flagsService:        flagsService,
+		notificationService: notification,
+		transactor:          transactor,
 	}
 }

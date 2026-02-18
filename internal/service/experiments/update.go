@@ -2,6 +2,7 @@ package experiments
 
 import (
 	"context"
+	"fmt"
 	"prod3-2026/internal/dsl"
 	"prod3-2026/internal/errorz"
 	"prod3-2026/internal/models"
@@ -79,11 +80,11 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 
 		var updatedExp *models.Experiment
 		err := s.transactor.RunInTx(ctx, func(txCtx context.Context) error {
-			err := s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+			err := s.repo.LogExperimentAction(txCtx, exp.ID, callerID, string(action), comment)
 			if err != nil {
 				return err
 			}
-			exp, err := s.repo.UpdateExperimentStatus(ctx, exp.ID, models.ExperimentStatusReview)
+			exp, err := s.repo.UpdateExperimentStatus(txCtx, exp.ID, models.ExperimentStatusReview)
 			if err != nil {
 				return err
 			}
@@ -113,12 +114,12 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 
 		var newStatus *models.ExperimentStatus
 		err = s.transactor.RunInTx(ctx, func(txCtx context.Context) error {
-			err = s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+			err = s.repo.LogExperimentAction(txCtx, exp.ID, callerID, string(action), comment)
 			if err != nil {
 				return err
 			}
 
-			s, err := s.repo.AddApprovalVote(ctx, exp.ID, callerID, exp.OwnerID)
+			s, err := s.repo.AddApprovalVote(txCtx, exp.ID, callerID, exp.OwnerID)
 			if err != nil {
 				return err
 			}
@@ -154,11 +155,11 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 
 		var updatedExp *models.Experiment
 		err = s.transactor.RunInTx(ctx, func(txCtx context.Context) error {
-			err := s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+			err := s.repo.LogExperimentAction(txCtx, exp.ID, callerID, string(action), comment)
 			if err != nil {
 				return err
 			}
-			exp, err := s.repo.UpdateExperimentStatus(ctx, exp.ID, models.ExperimentStatusRejected)
+			exp, err := s.repo.UpdateExperimentStatus(txCtx, exp.ID, models.ExperimentStatusRejected)
 			if err != nil {
 				return err
 			}
@@ -184,11 +185,11 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 
 		var updatedExp *models.Experiment
 		err = s.transactor.RunInTx(ctx, func(txCtx context.Context) error {
-			err := s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+			err := s.repo.LogExperimentAction(txCtx, exp.ID, callerID, string(action), comment)
 			if err != nil {
 				return err
 			}
-			exp, err := s.repo.UpdateExperimentStatus(ctx, exp.ID, models.ExperimentStatusRunning)
+			exp, err := s.repo.UpdateExperimentStatus(txCtx, exp.ID, models.ExperimentStatusRunning)
 			if err != nil {
 				return err
 			}
@@ -206,11 +207,11 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 
 		var updatedExp *models.Experiment
 		err = s.transactor.RunInTx(ctx, func(txCtx context.Context) error {
-			err := s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+			err := s.repo.LogExperimentAction(txCtx, exp.ID, callerID, string(action), comment)
 			if err != nil {
 				return err
 			}
-			exp, err := s.repo.UpdateExperimentStatus(ctx, exp.ID, models.ExperimentStatusPaused)
+			exp, err := s.repo.UpdateExperimentStatus(txCtx, exp.ID, models.ExperimentStatusPaused)
 			if err != nil {
 				return err
 			}
@@ -240,28 +241,37 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 
 		var updatedExp *models.Experiment
 		err := s.transactor.RunInTx(ctx, func(txCtx context.Context) error {
-			err = s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+			err = s.repo.LogExperimentAction(txCtx, exp.ID, callerID, string(action), comment)
 			if err != nil {
-				return err
+				return fmt.Errorf("failed to log exp action: %w", err)
 			}
 
-			updExp, err := s.repo.FinishExperiment(ctx, exp.ID, *result, *comment)
+			updExp, err := s.repo.FinishExperiment(txCtx, exp.ID, *result, *comment)
 			if err != nil {
-				return err
+				return fmt.Errorf("failed to finish experiment: %w", err)
 			}
 			updatedExp = updExp
 
 			if result.Type == "ROLLOUT" {
-				winnerValue, err := s.repo.GetVariant(ctx, *result.WinnerVariantID)
+				winnerValue, err := s.repo.GetVariant(txCtx, *result.WinnerVariantID)
 				if err != nil {
-					return err
+					return fmt.Errorf("failed to get variant: %w", err)
 				}
 
-				err = s.flagsService.UpdateDefaultValue(ctx, exp.FlagKey, winnerValue.Value)
+				err = s.flagsService.UpdateDefaultValue(txCtx, exp.FlagKey, winnerValue.Value)
 				if err != nil {
-					return err
+					return fmt.Errorf("failed to update default value: %w", err)
 				}
 			}
+
+			err = s.notificationService.Enqueue(txCtx, models.Notification{
+				EventType: "experiment_finished",
+				Payload:   fmt.Sprintf("Эксперимент \"%s\" завершен!", exp.Name),
+			})
+			if err != nil {
+				return fmt.Errorf("failed to enqueue experiment finished notification: %w", err)
+			}
+
 			return nil
 		})
 		if err != nil {
@@ -276,11 +286,11 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 
 		var updatedExp *models.Experiment
 		err = s.transactor.RunInTx(ctx, func(txCtx context.Context) error {
-			err := s.repo.LogExperimentAction(ctx, exp.ID, callerID, string(action), comment)
+			err := s.repo.LogExperimentAction(txCtx, exp.ID, callerID, string(action), comment)
 			if err != nil {
 				return err
 			}
-			exp, err := s.repo.UpdateExperimentStatus(ctx, exp.ID, models.ExperimentStatusArchived)
+			exp, err := s.repo.UpdateExperimentStatus(txCtx, exp.ID, models.ExperimentStatusArchived)
 			if err != nil {
 				return err
 			}

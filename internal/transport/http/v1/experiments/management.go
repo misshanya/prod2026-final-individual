@@ -209,6 +209,12 @@ func (h *Handler) Finish(c echo.Context, id uuid.UUID) error {
 				Message: "Experiment not found",
 			})
 		}
+		if errors.Is(err, errorz.ErrExperimentVariantNotFound) {
+			return c.JSON(http.StatusBadRequest, &dto.HTTPStatus{
+				Code:    http.StatusBadRequest,
+				Message: "Winner variant not found in experiment",
+			})
+		}
 		if errors.Is(err, errorz.ErrForbidden) {
 			return c.JSON(http.StatusForbidden, &dto.HTTPStatus{
 				Code:    http.StatusForbidden,

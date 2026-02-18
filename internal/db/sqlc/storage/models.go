@@ -126,6 +126,24 @@ type Metric struct {
 	Description pgtype.Text
 }
 
+type NotificationChannel struct {
+	ID        uuid.UUID
+	Type      string
+	EventType string
+	Name      string
+	Config    []byte
+	IsEnabled bool
+	CreatedAt pgtype.Timestamptz
+}
+
+type NotificationQueue struct {
+	ID        uuid.UUID
+	EventType string
+	Payload   string
+	Status    string
+	CreatedAt pgtype.Timestamptz
+}
+
 type Setting struct {
 	Key   string
 	Value string
