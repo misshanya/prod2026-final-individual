@@ -6,6 +6,8 @@ import (
 	"sync"
 	"time"
 
+	configtools "prod3-2026/pkg/engine_config"
+
 	"github.com/expr-lang/expr"
 	"github.com/google/uuid"
 	"github.com/spaolacci/murmur3"
@@ -54,6 +56,17 @@ func (e *Engine) Resolve(userKey string, flagKey string, attributes *map[string]
 	}
 
 	for _, exp := range flag.Experiments {
+		groupKey := configtools.GetConflictKey(flagKey)
+		if groupIDs, ok := cfg.ConflictGroups[groupKey]; ok && len(groupIDs) > 1 {
+			hash := murmur3.Sum32([]byte(userKey + "_conflict_" + groupKey))
+			winnerIdx := int(hash) % len(groupIDs)
+			winnerID := groupIDs[winnerIdx]
+
+			if exp.ID != winnerID {
+				return value, &dt, uuid.Nil, "", nil, nil
+			}
+		}
+
 		if exp.Targeting != nil {
 			out, err := expr.Run(exp.Targeting, attributes)
 			if err != nil {

@@ -226,7 +226,7 @@ func (q *Queries) FinishExperiment(ctx context.Context, arg FinishExperimentPara
 
 const getActiveExperimentsCount = `-- name: GetActiveExperimentsCount :one
 SELECT COUNT(DISTINCT experiment_id) FROM experiments
-WHERE status = 'RUNNING' OR status = 'PAUSED' AND flag_key = $1 AND experiment_id != $2
+WHERE (status = 'RUNNING' OR status = 'PAUSED') AND flag_key = $1 AND experiment_id != $2
 `
 
 type GetActiveExperimentsCountParams struct {

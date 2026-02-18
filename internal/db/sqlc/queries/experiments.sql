@@ -101,7 +101,7 @@ WHERE experiment_id = $1 AND action = 'REJECT';
 
 -- name: GetActiveExperimentsCount :one
 SELECT COUNT(DISTINCT experiment_id) FROM experiments
-WHERE status = 'RUNNING' OR status = 'PAUSED' AND flag_key = $1 AND experiment_id != $2;
+WHERE (status = 'RUNNING' OR status = 'PAUSED') AND flag_key = $1 AND experiment_id != $2;
 
 -- name: FinishExperiment :one
 UPDATE experiments

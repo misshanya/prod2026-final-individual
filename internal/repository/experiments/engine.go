@@ -8,6 +8,8 @@ import (
 	"prod3-2026/internal/models"
 	"strconv"
 
+	configtools "prod3-2026/pkg/engine_config"
+
 	"github.com/expr-lang/expr"
 	"github.com/google/uuid"
 )
@@ -86,15 +88,21 @@ func (r *Repo) BuildEngineConfig(ctx context.Context) (*engine.Configuration, er
 	}
 
 	expsByFlag := make(map[string][]engine.ExperimentConfig)
+	conflictGroups := make(map[string][]uuid.UUID)
 	for _, e := range dbExps {
 		if exp, ok := tempExps[e.ID]; ok {
 			expsByFlag[e.FlagKey] = append(expsByFlag[e.FlagKey], *exp)
+		}
+		groupKey := configtools.GetConflictKey(e.FlagKey)
+		if groupKey != "" {
+			conflictGroups[groupKey] = append(conflictGroups[groupKey], e.ExperimentID)
 		}
 	}
 
 	finalConfig := &engine.Configuration{
 		Flags:                make(map[string]engine.FlagConfig, len(dbFlags)),
 		GlobalHoldoutPercent: globalHoldoutPercent,
+		ConflictGroups:       conflictGroups,
 	}
 
 	for _, f := range dbFlags {

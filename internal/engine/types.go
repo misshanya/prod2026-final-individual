@@ -10,6 +10,7 @@ import (
 type Configuration struct {
 	Flags                map[string]FlagConfig
 	GlobalHoldoutPercent uint32
+	ConflictGroups       map[string][]uuid.UUID
 }
 
 type FlagConfig struct {
