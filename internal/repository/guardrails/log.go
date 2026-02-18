@@ -7,13 +7,21 @@ import (
 	"prod3-2026/internal/db/sqlc/storage"
 	"prod3-2026/internal/errorz"
 	"prod3-2026/internal/models"
+	"prod3-2026/internal/repository"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
 func (r *repo) LogGuardrailTrigger(ctx context.Context, log models.GuardRailTriggerLog) error {
-	return r.q.LogGuardrailTrigger(ctx, storage.LogGuardrailTriggerParams{
+	var q *storage.Queries
+	tx := repository.ExtractTx(ctx)
+	if tx != nil {
+		q = r.q.WithTx(tx)
+	} else {
+		q = r.q
+	}
+	return q.LogGuardrailTrigger(ctx, storage.LogGuardrailTriggerParams{
 		GuardrailID:    log.GuardRailID,
 		ExperimentID:   log.ExperimentID,
 		MetricValue:    log.MetricValue,

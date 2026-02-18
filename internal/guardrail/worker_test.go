@@ -16,7 +16,9 @@ import (
 func TestNewWorker(t *testing.T) {
 	repo := newMockrepo(t)
 	expRepo := newMockexpRepo(t)
-	w := NewWorker(repo, expRepo, time.Second)
+	notificationService := newMocknotificationService(t)
+	transactor := newMocktransactor(t)
+	w := NewWorker(repo, expRepo, notificationService, transactor, time.Second)
 	assert.NotNil(t, w)
 }
 
@@ -26,12 +28,14 @@ func TestWorker_Start(t *testing.T) {
 	variantID := uuid.New()
 
 	tests := []struct {
-		name  string
-		setup func(repo *mockrepo, expRepo *mockexpRepo)
+		name  func(repo *mockrepo, expRepo *mockexpRepo, notificationService *mocknotificationService, transactor *mocktransactor) string
+		setup func(repo *mockrepo, expRepo *mockexpRepo, notificationService *mocknotificationService, transactor *mocktransactor)
 	}{
 		{
-			name: "triggered upper bound",
-			setup: func(repo *mockrepo, expRepo *mockexpRepo) {
+			name: func(repo *mockrepo, expRepo *mockexpRepo, notificationService *mocknotificationService, transactor *mocktransactor) string {
+				return "triggered upper bound"
+			},
+			setup: func(repo *mockrepo, expRepo *mockexpRepo, notificationService *mocknotificationService, transactor *mocktransactor) {
 				repo.EXPECT().GetActiveGuardrails(mock.Anything).Return([]*models.GuardRailForWorker{
 					{
 						GuardRail: models.GuardRail{
@@ -57,12 +61,20 @@ func TestWorker_Start(t *testing.T) {
 
 				expRepo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID}, nil).Maybe()
 				expRepo.EXPECT().UpdateExperimentStatus(mock.Anything, expID, models.ExperimentStatusPaused).Return(&models.Experiment{ID: expID}, nil).Maybe()
+
+				transactor.EXPECT().RunInTx(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+					return fn(ctx)
+				}).Maybe()
+
 				repo.EXPECT().LogGuardrailTrigger(mock.Anything, mock.Anything).Return(nil).Maybe()
+				notificationService.EXPECT().Enqueue(mock.Anything, mock.Anything).Return(nil).Maybe()
 			},
 		},
 		{
-			name: "not triggered",
-			setup: func(repo *mockrepo, expRepo *mockexpRepo) {
+			name: func(repo *mockrepo, expRepo *mockexpRepo, notificationService *mocknotificationService, transactor *mocktransactor) string {
+				return "not triggered"
+			},
+			setup: func(repo *mockrepo, expRepo *mockexpRepo, notificationService *mocknotificationService, transactor *mocktransactor) {
 				repo.EXPECT().GetActiveGuardrails(mock.Anything).Return([]*models.GuardRailForWorker{
 					{
 						GuardRail: models.GuardRail{
@@ -88,20 +100,26 @@ func TestWorker_Start(t *testing.T) {
 			},
 		},
 		{
-			name: "error getting rules",
-			setup: func(repo *mockrepo, expRepo *mockexpRepo) {
+			name: func(repo *mockrepo, expRepo *mockexpRepo, notificationService *mocknotificationService, transactor *mocktransactor) string {
+				return "error getting rules"
+			},
+			setup: func(repo *mockrepo, expRepo *mockexpRepo, notificationService *mocknotificationService, transactor *mocktransactor) {
 				repo.EXPECT().GetActiveGuardrails(mock.Anything).Return(nil, errors.New("error")).Maybe()
 			},
 		},
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			repo := newMockrepo(t)
-			expRepo := newMockexpRepo(t)
-			tt.setup(repo, expRepo)
+		repo := newMockrepo(t)
+		expRepo := newMockexpRepo(t)
+		notificationService := newMocknotificationService(t)
+		transactor := newMocktransactor(t)
 
-			w := NewWorker(repo, expRepo, time.Millisecond)
+		testName := tt.name(repo, expRepo, notificationService, transactor)
+		t.Run(testName, func(t *testing.T) {
+			tt.setup(repo, expRepo, notificationService, transactor)
+
+			w := NewWorker(repo, expRepo, notificationService, transactor, time.Millisecond)
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
 			defer cancel()
 

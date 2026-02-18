@@ -2,6 +2,7 @@ package guardrail
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"prod3-2026/internal/models"
 	"time"
@@ -9,9 +10,17 @@ import (
 	"github.com/google/uuid"
 )
 
+type transactor interface {
+	RunInTx(ctx context.Context, fn func(ctx context.Context) error) error
+}
+
 type repo interface {
 	GetActiveGuardrails(ctx context.Context) ([]*models.GuardRailForWorker, error)
 	LogGuardrailTrigger(ctx context.Context, log models.GuardRailTriggerLog) error
+}
+
+type notificationService interface {
+	Enqueue(ctx context.Context, notification models.Notification) error
 }
 
 type expRepo interface {
@@ -21,16 +30,20 @@ type expRepo interface {
 }
 
 type Worker struct {
-	repo    repo
-	expRepo expRepo
-	ticker  *time.Ticker
+	repo                repo
+	expRepo             expRepo
+	notificationService notificationService
+	transactor          transactor
+	ticker              *time.Ticker
 }
 
-func NewWorker(repo repo, expRepo expRepo, interval time.Duration) *Worker {
+func NewWorker(repo repo, expRepo expRepo, notificationService notificationService, transactor transactor, interval time.Duration) *Worker {
 	return &Worker{
-		repo:    repo,
-		expRepo: expRepo,
-		ticker:  time.NewTicker(interval),
+		repo:                repo,
+		expRepo:             expRepo,
+		notificationService: notificationService,
+		transactor:          transactor,
+		ticker:              time.NewTicker(interval),
 	}
 }
 
@@ -82,15 +95,28 @@ func (w *Worker) Start(ctx context.Context) {
 							slog.Default().Error("error updating experiment status due to guardrail trigger", "error", err, "experiment_id", rule.ExperimentID)
 							continue
 						}
-						if err := w.repo.LogGuardrailTrigger(ctx, models.GuardRailTriggerLog{
-							GuardRailID:    rule.ID,
-							ExperimentID:   rule.ExperimentID,
-							MetricValue:    metricValue,
-							ThresholdValue: rule.Threshold,
-						}); err != nil {
-							slog.Default().Error("error logging guardrail trigger", "error", err, "guardrail_id", rule.ID, "experiment_id", rule.ExperimentID)
-							continue
-						}
+
+						_ = w.transactor.RunInTx(ctx, func(txCtx context.Context) error {
+							if err := w.repo.LogGuardrailTrigger(txCtx, models.GuardRailTriggerLog{
+								GuardRailID:    rule.ID,
+								ExperimentID:   rule.ExperimentID,
+								MetricValue:    metricValue,
+								ThresholdValue: rule.Threshold,
+							}); err != nil {
+								slog.Default().Error("error logging guardrail trigger", "error", err, "guardrail_id", rule.ID, "experiment_id", rule.ExperimentID)
+								return err
+							}
+
+							if err := w.notificationService.Enqueue(txCtx, models.Notification{
+								EventType: "guardrail_triggered",
+								Payload:   fmt.Sprintf("Guardrail %s триггернулся!", rule.ID.String()),
+							}); err != nil {
+								slog.Default().Error("error enqueuing guardrail trigger notification", "err", err.Error(), "guardrail_id", rule.ID, "experiment_id", rule.ExperimentID)
+								return err
+							}
+
+							return nil
+						})
 					}
 				}
 			}

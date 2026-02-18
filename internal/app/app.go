@@ -134,7 +134,7 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 	guardrailsService := guardrailsservice.New(guardrailsRepo)
 	guardrailsHandler := guardrailshandler.New(guardrailsService)
 
-	a.guardrailWorker = guardrail.NewWorker(guardrailsRepo, experimentsRepo, time.Minute)
+	a.guardrailWorker = guardrail.NewWorker(guardrailsRepo, experimentsRepo, notificationsService, transactor, time.Minute)
 
 	readinessService := readiness.New(a.dbPool, decisionEngine)
 
