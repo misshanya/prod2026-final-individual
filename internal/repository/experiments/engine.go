@@ -1,11 +1,13 @@
 package experiments
 
 import (
+	"cmp"
 	"context"
 	"log/slog"
 	"prod3-2026/internal/dsl"
 	"prod3-2026/internal/engine"
 	"prod3-2026/internal/models"
+	"slices"
 	"strconv"
 
 	configtools "prod3-2026/pkg/engine_config"
@@ -97,6 +99,11 @@ func (r *Repo) BuildEngineConfig(ctx context.Context) (*engine.Configuration, er
 		if groupKey != "" {
 			conflictGroups[groupKey] = append(conflictGroups[groupKey], e.ExperimentID)
 		}
+	}
+	for _, ids := range conflictGroups {
+		slices.SortFunc(ids, func(a, b uuid.UUID) int {
+			return cmp.Compare(a.String(), b.String())
+		})
 	}
 
 	finalConfig := &engine.Configuration{
