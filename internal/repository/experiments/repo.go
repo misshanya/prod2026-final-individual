@@ -374,7 +374,14 @@ func (r *Repo) GetActiveExperimentsCount(ctx context.Context, flagKey string, ex
 }
 
 func (r *Repo) GetVariant(ctx context.Context, variantID uuid.UUID) (*models.Variant, error) {
-	v, err := r.q.GetVariant(ctx, variantID)
+	var q *storage.Queries
+	tx := repository.ExtractTx(ctx)
+	if tx != nil {
+		q = r.q.WithTx(tx)
+	} else {
+		q = r.q
+	}
+	v, err := q.GetVariant(ctx, variantID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, errorz.ErrExperimentVariantNotFound

@@ -6,6 +6,7 @@ import (
 	"prod3-2026/internal/db/sqlc/storage"
 	"prod3-2026/internal/errorz"
 	"prod3-2026/internal/models"
+	"prod3-2026/internal/repository"
 	"prod3-2026/pkg/dberrors"
 
 	"github.com/jackc/pgx/v5"
@@ -91,7 +92,14 @@ func (r *repo) UpdateFlag(ctx context.Context, id string, defaultValue *string, 
 }
 
 func (r *repo) UpdateDefaultValue(ctx context.Context, id string, defaultValue string) error {
-	err := r.q.UpdateDefaultValue(ctx, storage.UpdateDefaultValueParams{
+	var q *storage.Queries
+	tx := repository.ExtractTx(ctx)
+	if tx != nil {
+		q = r.q.WithTx(tx)
+	} else {
+		q = r.q
+	}
+	err := q.UpdateDefaultValue(ctx, storage.UpdateDefaultValueParams{
 		ID:           id,
 		DefaultValue: defaultValue,
 	})
