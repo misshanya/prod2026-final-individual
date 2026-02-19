@@ -55,6 +55,12 @@ func TestService_GetExperimentReport(t *testing.T) {
 							{IsControl: true, Impressions: 100, Conversions: 10, ConversionRate: 0.1},
 							{IsControl: false, Impressions: 100, Conversions: 20, ConversionRate: 0.2, Lift: 1.0},
 						},
+						TotalStats: models.VariantStat{
+							VariantName:    "Totals",
+							Impressions:    200,
+							Conversions:    30,
+							ConversionRate: 0.15,
+						},
 					},
 				},
 			},
