@@ -6,18 +6,23 @@ import (
 	"fmt"
 	"math/rand"
 	"net/http"
-	"os"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 )
 
-const baseURL = "http://localhost/api/v1"
+const baseURL = "http://localhost:8096/api/v1"
 const adminEmail = "admin@example.com"
 const adminPassword = "qwerty1234"
 
-var experimenterEmail = fmt.Sprintf("expr_%d@example.com", rand.Intn(1_000_000))
-var approverEmail = fmt.Sprintf("appr_%d@example.com", rand.Intn(1_000_000))
-var flagKey = fmt.Sprintf("test_flag_%d", rand.Intn(1_000_000))
+var experimenterEmail string
+var approverEmail string
+var experimenterID uuid.UUID
+var approverID uuid.UUID
+
+var flagKey string
+var experimentID uuid.UUID
 
 var adminToken string
 
@@ -55,14 +60,35 @@ func login(t *testing.T, email, password string) string {
 	return res.Token
 }
 
-func TestMain(m *testing.M) {
-	t := &testing.T{}
+func TestE2E_MainFlow(t *testing.T) {
 	adminToken = login(t, adminEmail, adminPassword)
 
-	os.Exit(m.Run())
+	flagKey = fmt.Sprintf("test_flag_%d", rand.Intn(1_000_000))
+	experimenterEmail = fmt.Sprintf("expr_%d@example.com", rand.Intn(1_000_000))
+	approverEmail = fmt.Sprintf("appr_%d@example.com", rand.Intn(1_000_000))
+
+	createExperimenter(t)
+	createExperimenterAlreadyExists(t)
+	createApprover(t)
+	bindApproverToExperimenter(t)
+	createFlag(t)
+	createFlagAlreadyExists(t)
+	createExperiment(t)
+	createExperimentUnexistentFlagKey(t)
+	sendExperimentToReview(t)
+	approveExperiment(t)
+	startExperiment(t)
+
+	t.Log("waiting for config update")
+	time.Sleep(10 * time.Second) // ждем пока конфиг обновится в движке
+	decide(t)
 }
 
-func TestCreateExperimenter(t *testing.T) {
+type CreateUserResponse struct {
+	ID uuid.UUID `json:"id"`
+}
+
+func createExperimenter(t *testing.T) {
 	client := &http.Client{
 		Timeout: 5 * time.Second,
 	}
@@ -93,9 +119,20 @@ func TestCreateExperimenter(t *testing.T) {
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("expected status 201, got %d", resp.StatusCode)
 	}
+
+	var res CreateUserResponse
+	if err := json.NewDecoder(resp.Body).Decode(&res); err != nil {
+		t.Fatal(err)
+	}
+
+	if res.ID == uuid.Nil {
+		t.Fatal("expected non-empty user ID")
+	}
+
+	experimenterID = res.ID
 }
 
-func TestCreateExperimenterAlreadyExists(t *testing.T) {
+func createExperimenterAlreadyExists(t *testing.T) {
 	client := &http.Client{
 		Timeout: 5 * time.Second,
 	}
@@ -128,7 +165,7 @@ func TestCreateExperimenterAlreadyExists(t *testing.T) {
 	}
 }
 
-func TestCreateApprover(t *testing.T) {
+func createApprover(t *testing.T) {
 	client := &http.Client{
 		Timeout: 5 * time.Second,
 	}
@@ -159,9 +196,51 @@ func TestCreateApprover(t *testing.T) {
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("expected status 201, got %d", resp.StatusCode)
 	}
+
+	var res CreateUserResponse
+	if err := json.NewDecoder(resp.Body).Decode(&res); err != nil {
+		t.Fatal(err)
+	}
+
+	if res.ID == uuid.Nil {
+		t.Fatal("expected non-empty user ID")
+	}
+
+	approverID = res.ID
 }
 
-func TestCreateFlag(t *testing.T) {
+func bindApproverToExperimenter(t *testing.T) {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	payload := map[string]any{
+		"approverId": approverID.String(),
+	}
+
+	b, _ := json.Marshal(payload)
+
+	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/experimenters/%s/approvers", baseURL, experimenterID.String()), bytes.NewBuffer(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+adminToken)
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("expected status 201, got %d", resp.StatusCode)
+	}
+}
+
+func createFlag(t *testing.T) {
 	client := &http.Client{
 		Timeout: 5 * time.Second,
 	}
@@ -194,7 +273,7 @@ func TestCreateFlag(t *testing.T) {
 	}
 }
 
-func TestCreateAlreadyExists(t *testing.T) {
+func createFlagAlreadyExists(t *testing.T) {
 	client := &http.Client{
 		Timeout: 5 * time.Second,
 	}
@@ -227,13 +306,77 @@ func TestCreateAlreadyExists(t *testing.T) {
 	}
 }
 
-func TestCreateExperiment(t *testing.T) {
+type CreateExperimentResponse struct {
+	ID uuid.UUID `json:"id"`
+}
+
+func createExperiment(t *testing.T) {
 	client := &http.Client{
 		Timeout: 5 * time.Second,
 	}
 
 	payload := map[string]any{
 		"flagKey": flagKey,
+		"name":    "Test Experiment",
+		"variants": []map[string]any{
+			{
+				"name":      "Variant A",
+				"value":     "variant_a",
+				"weight":    80,
+				"isControl": true,
+			},
+			{
+				"name":      "Variant B",
+				"value":     "variant_b",
+				"weight":    20,
+				"isControl": false,
+			},
+		},
+		"traffic":   100, // 100 трафика чтоб в следующем тесте проверить decision
+		"targeting": "country == 'RU'",
+	}
+
+	b, _ := json.Marshal(payload)
+
+	req, err := http.NewRequest(http.MethodPost, baseURL+"/experiments", bytes.NewBuffer(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+login(t, experimenterEmail, "password123"))
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("expected status 201, got %d", resp.StatusCode)
+	}
+
+	var res CreateExperimentResponse
+	if err := json.NewDecoder(resp.Body).Decode(&res); err != nil {
+		t.Fatal(err)
+	}
+
+	if res.ID == uuid.Nil {
+		t.Fatal("expected non-empty experiment ID")
+	}
+
+	experimentID = res.ID
+}
+
+func createExperimentUnexistentFlagKey(t *testing.T) {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	badFlagKey := fmt.Sprintf("unexistent_flag_%d", rand.Intn(1_000_000))
+	payload := map[string]any{
+		"flagKey": badFlagKey,
 		"name":    "Test Experiment",
 		"variants": []map[string]any{
 			{
@@ -270,7 +413,135 @@ func TestCreateExperiment(t *testing.T) {
 		_ = resp.Body.Close()
 	}()
 
-	if resp.StatusCode != http.StatusCreated {
-		t.Fatalf("expected status 201, got %d", resp.StatusCode)
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("expected status 404, got %d", resp.StatusCode)
+	}
+}
+
+func sendExperimentToReview(t *testing.T) {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/experiments/%s/review", baseURL, experimentID), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+login(t, experimenterEmail, "password123"))
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected status 200, got %d", resp.StatusCode)
+	}
+}
+
+func approveExperiment(t *testing.T) {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/experiments/%s/approve", baseURL, experimentID.String()), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+login(t, approverEmail, "password123"))
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected status 200, got %d", resp.StatusCode)
+	}
+}
+
+func startExperiment(t *testing.T) {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/experiments/%s/start", baseURL, experimentID), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+adminToken)
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected status 200, got %d", resp.StatusCode)
+	}
+}
+
+type DecideResponse struct {
+	Decisions []struct {
+		DecisionID string `json:"decisionId"`
+	} `json:"decisions"`
+}
+
+func decide(t *testing.T) {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	payload := map[string]any{
+		"flags":      []string{flagKey},
+		"subjectKey": "u-12345",
+		"subjectAttributes": map[string]any{
+			"country": "RU", // попадаем в таргетинг
+		},
+	}
+
+	b, _ := json.Marshal(payload)
+
+	req, err := http.NewRequest(http.MethodPost, baseURL+"/decide", bytes.NewBuffer(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected status 200, got %d", resp.StatusCode)
+	}
+
+	var body DecideResponse
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(body.Decisions) == 0 {
+		t.Fatal("expected at least one decision, got 0")
+	}
+
+	if len(body.Decisions[0].DecisionID) < 1 {
+		t.Fatal("expected non-empty decision ID")
 	}
 }
