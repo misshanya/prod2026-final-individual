@@ -16,7 +16,12 @@ cp .env.example .env
 docker-compose up -d
 ```
 
-3. Swagger UI будет доступен на 80 порту по пути /api/v1/swagger. Prometheus метрики доступны по пути /metrics
+Приложение будет готово к работе через ~10 секунд после миграций и первой подгрузки данных в движок
+
+3. Доступ:
+- API: http://localhost (порт 80)
+- Swagger UI: /api/v1/swagger
+- Prometheus метрики: /metrics
 
 ## Структура проекта
 
