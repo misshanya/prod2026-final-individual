@@ -86,7 +86,6 @@ func (e *Engine) Resolve(userKey string, flagKey string, attributes *map[string]
 		}
 
 		for _, variant := range exp.Variants {
-			println(variant.BucketEnd)
 			if bucket < variant.BucketEnd {
 				return variant.Value, &dt, variant.ID, variant.Name, &exp.ID, nil
 			}
