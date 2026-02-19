@@ -1,4 +1,4 @@
-# LOTTY A/B Platrform
+# LOTTY A/B Platform
 
 Проект написан на языке Go и использует PostgreSQL в качестве базы данных
 
