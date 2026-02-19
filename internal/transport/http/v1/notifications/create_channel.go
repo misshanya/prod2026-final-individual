@@ -1,6 +1,8 @@
 package notifications
 
 import (
+	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"prod3-2026/internal/errorz"
@@ -23,6 +25,13 @@ func (h *Handler) CreateChannel(c echo.Context) error {
 		})
 	}
 
+	if err := validateChannelConfig(string(req.Type), req.Config); err != nil {
+		return c.JSON(http.StatusBadRequest, &dto.HTTPStatus{
+			Code:    http.StatusBadRequest,
+			Message: err.Error(),
+		})
+	}
+
 	ch := models.NotificationChannel{
 		Name:      req.Name,
 		Type:      string(req.Type),
@@ -40,4 +49,33 @@ func (h *Handler) CreateChannel(c echo.Context) error {
 	}
 
 	return c.JSON(http.StatusCreated, toV1NotificationChannel(channel))
+}
+
+func validateChannelConfig(chType string, rawConfig json.RawMessage) error {
+	switch chType {
+	case "telegram":
+		var cfg struct {
+			Token  string `json:"token"`
+			ChatID string `json:"chat_id"`
+		}
+		if err := json.Unmarshal(rawConfig, &cfg); err != nil {
+			return errors.New("invalid json format for telegram config")
+		}
+		if cfg.Token == "" || cfg.ChatID == "" {
+			return errors.New("telegram config must include token and chat_id")
+		}
+	case "slack":
+		var cfg struct {
+			WebhookURL string `json:"webhook_url"`
+		}
+		if err := json.Unmarshal(rawConfig, &cfg); err != nil {
+			return errors.New("invalid json format for slack config")
+		}
+		if cfg.WebhookURL == "" {
+			return errors.New("slack config must include webhook_url")
+		}
+	default:
+		return errors.New("unsupported channel type")
+	}
+	return nil
 }
