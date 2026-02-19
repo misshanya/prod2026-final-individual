@@ -15,7 +15,7 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-func (h *Handler) GetReport(c echo.Context, expID uuid.UUID, params v1.GetReportsExperimentIdParams) error {
+func (h *Handler) GetReport(c echo.Context, expID uuid.UUID, params v1.GetExperimentsIdReportsParams) error {
 	userIDStr := c.Get(string(middleware.ContextKeyUserID)).(string)
 	userId, _ := uuid.Parse(userIDStr)
 	userRole := c.Get(string(middleware.ContextKeyRole)).(string)
@@ -62,12 +62,22 @@ func (h *Handler) GetReport(c echo.Context, expID uuid.UUID, params v1.GetReport
 				Lift:        &v.Lift,
 			}
 		}
+		impr := int(m.TotalStats.Impressions)
+		convr := int(m.TotalStats.Conversions)
 		respMetrics[i] = v1.MetricReport{
 			MetricKey:  &m.MetricKey,
 			MetricName: &m.MetricName,
 			MetricType: (*v1.MetricReportMetricType)(&m.MetricType),
 			IsPrimary:  &m.IsPrimary,
 			Variants:   &varsResp,
+			TotalStats: &v1.VariantStats{
+				Impressions: &impr,
+				Conversions: &convr,
+				Rate:        &m.TotalStats.ConversionRate,
+				Value:       &m.TotalStats.AverageValue,
+				Lift:        &m.TotalStats.Lift,
+				VariantName: &m.TotalStats.VariantName,
+			},
 		}
 	}
 

@@ -539,6 +539,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/VariantStats'
+        totalStats:
+          $ref: '#/components/schemas/VariantStats'
     
     VariantStats:
       type: object
@@ -1733,13 +1735,13 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
-  /reports/{experimentId}:
+  /experiments/{id}/reports:
     get:
       tags:
         - Analytics
       summary: Получить отчет по эксперименту
       parameters:
-        - name: experimentId
+        - name: id
           in: path
           required: true
           schema: { type: string, format: uuid }

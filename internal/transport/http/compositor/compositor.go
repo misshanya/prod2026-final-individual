@@ -270,11 +270,11 @@ func (c *Compositor) DeleteFlagsKey(ctx echo.Context, key string) error {
 
 // Reports
 
-func (c *Compositor) GetReportsExperimentId(ctx echo.Context, experimentId uuid.UUID, params v1.GetReportsExperimentIdParams) error {
+func (c *Compositor) GetExperimentsIdReports(ctx echo.Context, id uuid.UUID, params v1.GetExperimentsIdReportsParams) error {
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter); err != nil {
 		return err
 	}
-	return c.experiments.GetReport(ctx, experimentId, params)
+	return c.experiments.GetReport(ctx, id, params)
 }
 
 // Decide & Events

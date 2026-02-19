@@ -14,6 +14,7 @@ type MetricReport struct {
 	MetricType   string
 	IsPrimary    bool
 	VariantStats []VariantStat
+	TotalStats   VariantStat
 }
 
 type VariantStat struct {
