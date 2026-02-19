@@ -3,10 +3,11 @@ package experiments
 import (
 	"context"
 	"errors"
-	"log/slog"
+	"fmt"
 	"prod3-2026/internal/db/sqlc/storage"
 	"prod3-2026/internal/errorz"
 	"prod3-2026/internal/models"
+	"prod3-2026/internal/repository"
 	"prod3-2026/pkg/dberrors"
 
 	"github.com/google/uuid"
@@ -14,7 +15,14 @@ import (
 )
 
 func (r *Repo) IsApproverAssigned(ctx context.Context, approverId, ownerId uuid.UUID) (bool, error) {
-	res, err := r.q.IsApproverAssigned(ctx, storage.IsApproverAssignedParams{
+	var q *storage.Queries
+	tx := repository.ExtractTx(ctx)
+	if tx != nil {
+		q = r.q.WithTx(tx)
+	} else {
+		q = r.q
+	}
+	res, err := q.IsApproverAssigned(ctx, storage.IsApproverAssignedParams{
 		ApproverID: approverId,
 		OwnerID:    ownerId,
 	})
@@ -29,7 +37,14 @@ func (r *Repo) IsApproverAssigned(ctx context.Context, approverId, ownerId uuid.
 }
 
 func (r *Repo) SetMinApprovalsRequired(ctx context.Context, experimenterID uuid.UUID, minApprovals int) error {
-	err := r.q.SetMinApprovalsRequired(ctx, storage.SetMinApprovalsRequiredParams{
+	var q *storage.Queries
+	tx := repository.ExtractTx(ctx)
+	if tx != nil {
+		q = r.q.WithTx(tx)
+	} else {
+		q = r.q
+	}
+	err := q.SetMinApprovalsRequired(ctx, storage.SetMinApprovalsRequiredParams{
 		UserID:       experimenterID,
 		MinApprovals: int32(minApprovals),
 	})
@@ -43,11 +58,25 @@ func (r *Repo) SetMinApprovalsRequired(ctx context.Context, experimenterID uuid.
 }
 
 func (r *Repo) GetMinApprovalsRequired(ctx context.Context, id uuid.UUID) (int32, error) {
-	return r.q.GetMinApprovalsRequired(ctx, id)
+	var q *storage.Queries
+	tx := repository.ExtractTx(ctx)
+	if tx != nil {
+		q = r.q.WithTx(tx)
+	} else {
+		q = r.q
+	}
+	return q.GetMinApprovalsRequired(ctx, id)
 }
 
 func (r *Repo) AddApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error {
-	err := r.q.AddApprover(ctx, storage.AddApproverParams{
+	var q *storage.Queries
+	tx := repository.ExtractTx(ctx)
+	if tx != nil {
+		q = r.q.WithTx(tx)
+	} else {
+		q = r.q
+	}
+	err := q.AddApprover(ctx, storage.AddApproverParams{
 		ExperimenterID: experimenterID,
 		ApproverID:     approverID,
 	})
@@ -61,39 +90,34 @@ func (r *Repo) AddApprover(ctx context.Context, experimenterID, approverID uuid.
 }
 
 func (r *Repo) AddApprovalVote(ctx context.Context, id uuid.UUID, approverId uuid.UUID, ownerId uuid.UUID) (*models.ExperimentStatus, error) {
-	tx, err := r.db.Begin(ctx)
-	if err != nil {
-		return nil, err
+	var q *storage.Queries
+	tx := repository.ExtractTx(ctx)
+	if tx != nil {
+		q = r.q.WithTx(tx)
+	} else {
+		q = r.q
 	}
-	defer func() {
-		if err := tx.Rollback(ctx); err != nil && !errors.Is(err, pgx.ErrTxClosed) {
-			slog.Default().Error("failed to rollback transaction", "error", err)
-		}
-	}()
-
-	qtx := r.q.WithTx(tx)
-
-	err = qtx.AddApprovalVote(ctx, storage.AddApprovalVoteParams{
+	err := q.AddApprovalVote(ctx, storage.AddApprovalVoteParams{
 		ExperimentID: id,
 		ApproverID:   approverId,
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to add approval vote: %w", err)
 	}
 
-	approvals, err := qtx.CountApprovals(ctx, id)
+	approvals, err := q.CountApprovals(ctx, id)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to count approvals: %w", err)
 	}
 
-	neededApprovals, err := qtx.GetMinApprovalsRequired(ctx, ownerId)
+	neededApprovals, err := q.GetMinApprovalsRequired(ctx, ownerId)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to get min approvals: %w", err)
 	}
 
 	newStatus := models.ExperimentStatusReview
 	if approvals >= neededApprovals {
-		_, err := qtx.UpdateExperimentStatus(ctx, storage.UpdateExperimentStatusParams{
+		_, err := q.UpdateExperimentStatus(ctx, storage.UpdateExperimentStatusParams{
 			ID:     id,
 			Status: string(models.ExperimentStatusApproved),
 		})
@@ -101,13 +125,9 @@ func (r *Repo) AddApprovalVote(ctx context.Context, id uuid.UUID, approverId uui
 			if errors.Is(err, pgx.ErrNoRows) {
 				return nil, errorz.ErrExperimentNotFound
 			}
-			return nil, err
+			return nil, fmt.Errorf("failed to update experiment status: %w", err)
 		}
 		newStatus = models.ExperimentStatusApproved
-	}
-
-	if err := tx.Commit(ctx); err != nil {
-		return nil, err
 	}
 
 	return &newStatus, nil

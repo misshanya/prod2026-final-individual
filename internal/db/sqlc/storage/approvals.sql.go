@@ -82,9 +82,13 @@ func (q *Queries) GetApprovers(ctx context.Context, experimenterID uuid.UUID) ([
 }
 
 const getMinApprovalsRequired = `-- name: GetMinApprovalsRequired :one
-SELECT coalesce(min_approvals, 1)::int
-FROM approval_settings
-WHERE user_id = $1
+SELECT coalesce(
+       (
+           SELECT min_approvals
+           FROM approval_settings
+           WHERE user_id = $1
+       ), 1
+)::int
 `
 
 func (q *Queries) GetMinApprovalsRequired(ctx context.Context, userID uuid.UUID) (int32, error) {

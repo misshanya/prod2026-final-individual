@@ -116,12 +116,12 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 		err = s.transactor.RunInTx(ctx, func(txCtx context.Context) error {
 			err = s.repo.LogExperimentAction(txCtx, exp.ID, callerID, string(action), comment)
 			if err != nil {
-				return err
+				return fmt.Errorf("failed to log exp action: %w", err)
 			}
 
 			s, err := s.repo.AddApprovalVote(txCtx, exp.ID, callerID, exp.OwnerID)
 			if err != nil {
-				return err
+				return fmt.Errorf("failed to add approval vote: %w", err)
 			}
 			newStatus = s
 

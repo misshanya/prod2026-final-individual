@@ -7,9 +7,13 @@ SELECT EXISTS (
 );
 
 -- name: GetMinApprovalsRequired :one
-SELECT coalesce(min_approvals, 1)::int
-FROM approval_settings
-WHERE user_id = $1;
+SELECT coalesce(
+       (
+           SELECT min_approvals
+           FROM approval_settings
+           WHERE user_id = $1
+       ), 1
+)::int;
 
 -- name: SetMinApprovalsRequired :exec
 INSERT INTO approval_settings (user_id, min_approvals)
