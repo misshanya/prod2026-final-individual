@@ -17,6 +17,10 @@ services:
       ADMIN_EMAIL: ${ADMIN_DEFAULT_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_DEFAULT_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+
+      ENGINE_POLLER_INTERVAL: ${ENGINE_POLLER_INTERVAL}
+      NOTIFICATIONS_POLLER_INTERVAL: ${NOTIFICATIONS_POLLER_INTERVAL}
+      GUARDRAIL_WORKER_INTERVAL: ${GUARDRAIL_WORKER_INTERVAL}
     restart: unless-stopped
     healthcheck:
       test: [ "CMD", "curl", "-fsS", "http://localhost:8080/api/v1/health" ]

@@ -13,8 +13,8 @@ type expRepo interface {
 	GetGlobalHoldout(ctx context.Context) (uint32, error)
 }
 
-func (e *Engine) StartPoller(ctx context.Context) {
-	ticker := time.NewTicker(time.Second * 10) // TODO: вынести в конфиг
+func (e *Engine) StartPoller(ctx context.Context, interval time.Duration) {
+	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {
 		select {

@@ -12,8 +12,8 @@ type sender interface {
 	Send(ctx context.Context, payload string, config json.RawMessage) error
 }
 
-func (s *Service) ProcessNotifications(ctx context.Context) {
-	ticker := time.NewTicker(10 * time.Second)
+func (s *Service) ProcessNotifications(ctx context.Context, interval time.Duration) {
+	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 
 	for {

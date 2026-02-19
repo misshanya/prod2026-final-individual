@@ -1,6 +1,8 @@
 package config
 
 import (
+	"time"
+
 	"github.com/ilyakaznacheev/cleanenv"
 )
 
@@ -10,6 +12,7 @@ type Config struct {
 	Valkey   valkey
 	Admin    admin
 	JWT      jwt
+	Pollers  pollers
 }
 
 type httpServer struct {
@@ -30,8 +33,15 @@ type admin struct {
 	Email    string `env:"ADMIN_EMAIL" env-required:"true"`
 	Password string `env:"ADMIN_PASSWORD" env-required:"true"`
 }
+
 type jwt struct {
 	Secret string `env:"JWT_SECRET" env-default:"secret"`
+}
+
+type pollers struct {
+	EnginePollerInterval        time.Duration `env:"ENGINE_POLLER_INTERVAL" env-default:"10s"`
+	NotificationsPollerInterval time.Duration `env:"NOTIFICATIONS_POLLER_INTERVAL" env-default:"10s"`
+	GuardrailWorkerInterval     time.Duration `env:"GUARDRAIL_WORKER_INTERVAL" env-default:"1m"`
 }
 
 func New() (*Config, error) {

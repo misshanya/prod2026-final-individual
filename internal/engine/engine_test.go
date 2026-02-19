@@ -5,6 +5,7 @@ import (
 	"prod3-2026/internal/errorz"
 	"prod3-2026/internal/models"
 	"testing"
+	"time"
 
 	"github.com/expr-lang/expr"
 	"github.com/google/uuid"
@@ -188,7 +189,7 @@ func TestEngine_StartPoller(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	e.StartPoller(ctx)
+	e.StartPoller(ctx, time.Second*10)
 }
 
 func TestEngine_StartPoller_WithMockTicker(t *testing.T) {

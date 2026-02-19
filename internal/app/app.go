@@ -134,7 +134,7 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 	guardrailsService := guardrailsservice.New(guardrailsRepo)
 	guardrailsHandler := guardrailshandler.New(guardrailsService)
 
-	a.guardrailWorker = guardrail.NewWorker(guardrailsRepo, experimentsRepo, notificationsService, transactor, time.Minute)
+	a.guardrailWorker = guardrail.NewWorker(guardrailsRepo, experimentsRepo, notificationsService, transactor, a.cfg.Pollers.GuardrailWorkerInterval)
 
 	readinessService := readiness.New(a.dbPool, decisionEngine)
 
@@ -198,9 +198,9 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 func (a *App) Start(ctx context.Context, errChan chan<- error) {
 	a.l.Info("Starting...")
 
-	go a.decisionEngine.StartPoller(ctx)
+	go a.decisionEngine.StartPoller(ctx, a.cfg.Pollers.EnginePollerInterval)
 	go a.guardrailWorker.Start(ctx)
-	go a.notificationService.ProcessNotifications(ctx)
+	go a.notificationService.ProcessNotifications(ctx, a.cfg.Pollers.NotificationsPollerInterval)
 
 	if err := a.e.Start(a.cfg.HttpSrv.Addr); err != nil {
 		errChan <- err
