@@ -475,6 +475,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EventBatchError'
+        accepted:
+          type: integer
+        duplicates:
+          type: integer
+        rejected:
+          type: integer
 
     EventTypeCreateRequest:
       type: object

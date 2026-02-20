@@ -7,6 +7,7 @@ import (
 	"prod3-2026/internal/models"
 	v1 "prod3-2026/internal/transport/http/v1"
 
+	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
 )
 
@@ -17,9 +18,14 @@ func (h *Handler) SendEvent(c echo.Context) error {
 	}
 
 	var errs []v1.EventBatchError
+	accepted := 0
+	rejected := 0
+	duplicates := 0
+	ids := make(map[uuid.UUID]interface{})
 	for _, e := range req.Events {
 		if err := h.validator.StructCtx(c.Request().Context(), &e); err != nil {
 			// собираем валидационную ошибку
+			rejected++
 			errs = append(errs, v1.EventBatchError{
 				DecisionId: e.DecisionId,
 				Name:       e.EventName,
@@ -30,6 +36,7 @@ func (h *Handler) SendEvent(c echo.Context) error {
 
 		decID, _, _, variantId, _, expID, sub, err := h.jwtManager.ParseDecisionID(e.DecisionId)
 		if err != nil {
+			rejected++
 			errs = append(errs, v1.EventBatchError{
 				DecisionId: e.DecisionId,
 				Name:       e.EventName,
@@ -49,6 +56,7 @@ func (h *Handler) SendEvent(c echo.Context) error {
 			}
 			err := h.service.SendExposureEvent(c.Request().Context(), event)
 			if err != nil {
+				rejected++
 				if errors.Is(err, errorz.ErrExperimentVariantNotFound) || errors.Is(err, errorz.ErrExperimentNotFound) {
 					errs = append(errs, v1.EventBatchError{
 						DecisionId: e.DecisionId,
@@ -62,11 +70,14 @@ func (h *Handler) SendEvent(c echo.Context) error {
 					Name:       e.EventName,
 					Message:    errorz.ErrInternalServerError.Error(),
 				})
+				continue
 			}
+			accepted++
 			continue
 		}
 
 		if e.Id == nil {
+			rejected++
 			errs = append(errs, v1.EventBatchError{
 				DecisionId: e.DecisionId,
 				Name:       e.EventName,
@@ -74,6 +85,11 @@ func (h *Handler) SendEvent(c echo.Context) error {
 			})
 			continue
 		}
+		if _, exists := ids[*e.Id]; exists {
+			duplicates++
+			continue
+		}
+		ids[*e.Id] = struct{}{}
 		event := models.CustomEvent{
 			ID:         *e.Id,
 			EventName:  e.EventName,
@@ -84,6 +100,7 @@ func (h *Handler) SendEvent(c echo.Context) error {
 		}
 		err = h.service.SendCustomEvent(c.Request().Context(), event)
 		if err != nil {
+			rejected++
 			if errors.Is(err, errorz.ErrUnknownEventType) {
 				errs = append(errs, v1.EventBatchError{
 					DecisionId: e.DecisionId,
@@ -99,11 +116,15 @@ func (h *Handler) SendEvent(c echo.Context) error {
 			})
 			continue
 		}
+		accepted++
 	}
 
 	if len(errs) > 0 {
 		resp := v1.EventBatchResponse{
-			Errors: &errs,
+			Errors:     &errs,
+			Accepted:   &accepted,
+			Rejected:   &rejected,
+			Duplicates: &duplicates,
 		}
 		return c.JSON(http.StatusMultiStatus, resp)
 	}
