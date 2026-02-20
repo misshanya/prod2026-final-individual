@@ -139,6 +139,9 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 			},
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(nil, errors.New("error"))
+				d.transactor.EXPECT().RunInTx(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, f func(context.Context) error) error {
+					return f(ctx)
+				})
 			},
 			wantErr: true,
 		},
@@ -171,6 +174,9 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 			},
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, Status: models.ExperimentStatusReview}, nil)
+				d.transactor.EXPECT().RunInTx(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, f func(context.Context) error) error {
+					return f(ctx)
+				})
 			},
 			wantErr: true,
 			errIs:   errorz.ErrForbidden,
@@ -184,6 +190,9 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 			},
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, Status: models.ExperimentStatusDraft}, nil)
+				d.transactor.EXPECT().RunInTx(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, f func(context.Context) error) error {
+					return f(ctx)
+				})
 			},
 			wantErr: true,
 			errIs:   errorz.ErrForbidden,
@@ -219,6 +228,9 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 			},
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, Status: models.ExperimentStatusReview}, nil)
+				d.transactor.EXPECT().RunInTx(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, f func(context.Context) error) error {
+					return f(ctx)
+				})
 			},
 			wantErr: true,
 			errIs:   errorz.ErrForbidden,
@@ -233,6 +245,9 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 			},
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, OwnerID: ownerID, Status: models.ExperimentStatusReview}, nil)
+				d.transactor.EXPECT().RunInTx(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, f func(context.Context) error) error {
+					return f(ctx)
+				})
 			},
 			wantErr: true,
 			errIs:   errorz.ErrForbidden,
@@ -248,6 +263,9 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, OwnerID: ownerID, Status: models.ExperimentStatusReview}, nil)
 				d.repo.EXPECT().IsApproverAssigned(mock.Anything, callerID, ownerID).Return(false, nil)
+				d.transactor.EXPECT().RunInTx(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, f func(context.Context) error) error {
+					return f(ctx)
+				})
 			},
 			wantErr: true,
 			errIs:   errorz.ErrForbidden,
@@ -285,6 +303,9 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, OwnerID: ownerID, Status: models.ExperimentStatusReview}, nil)
 				d.repo.EXPECT().IsApproverAssigned(mock.Anything, callerID, ownerID).Return(true, nil)
+				d.transactor.EXPECT().RunInTx(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, f func(context.Context) error) error {
+					return f(ctx)
+				})
 			},
 			wantErr: true,
 			errIs:   errorz.ErrCommentRequired,
@@ -319,6 +340,9 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 			},
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID, Status: models.ExperimentStatusDraft}, nil)
+				d.transactor.EXPECT().RunInTx(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, f func(context.Context) error) error {
+					return f(ctx)
+				})
 			},
 			wantErr: true,
 			errIs:   errorz.ErrForbidden,
@@ -396,6 +420,9 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 			},
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, expID).Return(&models.Experiment{ID: expID}, nil)
+				d.transactor.EXPECT().RunInTx(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, f func(context.Context) error) error {
+					return f(ctx)
+				})
 			},
 			wantErr: true,
 			errIs:   errorz.ErrUnsupportedAction,

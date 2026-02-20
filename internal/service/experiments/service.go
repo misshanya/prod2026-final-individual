@@ -26,6 +26,7 @@ type repo interface {
 	GetMetricsDefs(ctx context.Context, expID uuid.UUID) ([]models.MetricDef, error)
 	GetVariantStats(ctx context.Context, expID uuid.UUID, metricName string, from, to time.Time) ([]models.VariantStat, error)
 	GetVariant(ctx context.Context, variantID uuid.UUID) (*models.Variant, error)
+	GetExperimentVersions(ctx context.Context, expID uuid.UUID, limit, offset int32) ([]models.Experiment, error)
 }
 
 type transactor interface {

@@ -286,6 +286,84 @@ func (q *Queries) GetExperimentVariants(ctx context.Context, experimentID uuid.U
 	return items, nil
 }
 
+const getExperimentVersions = `-- name: GetExperimentVersions :many
+WITH versions AS (
+        SELECT e.id, e.experiment_id, e.flag_key, e.owner_id, e.name, e.status, e.version, e.traffic, e.targeting, e.result_type, e.winner_variant_id, e.result_comment, e.finished_at FROM experiments e
+        WHERE e.experiment_id = $1
+        ORDER BY e.version DESC
+        LIMIT $2 OFFSET $3
+)
+SELECT
+    ve.id, ve.experiment_id, ve.flag_key, ve.owner_id, ve.name, ve.status, ve.version, ve.traffic, ve.targeting, ve.result_type, ve.winner_variant_id, ve.result_comment, ve.finished_at,
+    coalesce(
+            (
+                SELECT jsonb_agg(v.*)
+                FROM experiment_variants v
+                WHERE v.experiment_id = ve.id
+            ),
+            '[]'::jsonb
+    )::jsonb AS variants
+FROM versions ve
+`
+
+type GetExperimentVersionsParams struct {
+	ExperimentID uuid.UUID
+	Limit        int32
+	Offset       int32
+}
+
+type GetExperimentVersionsRow struct {
+	ID              uuid.UUID
+	ExperimentID    uuid.UUID
+	FlagKey         string
+	OwnerID         uuid.UUID
+	Name            string
+	Status          string
+	Version         int32
+	Traffic         int16
+	Targeting       pgtype.Text
+	ResultType      pgtype.Text
+	WinnerVariantID pgtype.UUID
+	ResultComment   pgtype.Text
+	FinishedAt      pgtype.Timestamptz
+	Variants        []byte
+}
+
+func (q *Queries) GetExperimentVersions(ctx context.Context, arg GetExperimentVersionsParams) ([]GetExperimentVersionsRow, error) {
+	rows, err := q.db.Query(ctx, getExperimentVersions, arg.ExperimentID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetExperimentVersionsRow
+	for rows.Next() {
+		var i GetExperimentVersionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ExperimentID,
+			&i.FlagKey,
+			&i.OwnerID,
+			&i.Name,
+			&i.Status,
+			&i.Version,
+			&i.Traffic,
+			&i.Targeting,
+			&i.ResultType,
+			&i.WinnerVariantID,
+			&i.ResultComment,
+			&i.FinishedAt,
+			&i.Variants,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getLatestExperimentVersion = `-- name: GetLatestExperimentVersion :one
 SELECT id, experiment_id, flag_key, owner_id, name, status, version, traffic, targeting, result_type, winner_variant_id, result_comment, finished_at FROM experiments
 WHERE experiment_id = $1

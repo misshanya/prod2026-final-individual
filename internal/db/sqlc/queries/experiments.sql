@@ -118,3 +118,23 @@ RETURNING *;
 SELECT * FROM experiment_variants
 WHERE id = $1
 LIMIT 1;
+
+-- name: GetExperimentVersions :many
+WITH versions AS (
+        SELECT e.* FROM experiments e
+        WHERE e.experiment_id = $1
+        ORDER BY e.version DESC
+        LIMIT $2 OFFSET $3
+)
+SELECT
+    ve.*,
+    coalesce(
+            (
+                SELECT jsonb_agg(v.*)
+                FROM experiment_variants v
+                WHERE v.experiment_id = ve.id
+            ),
+            '[]'::jsonb
+    )::jsonb AS variants
+FROM versions ve;
+

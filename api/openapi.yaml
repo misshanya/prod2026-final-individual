@@ -1453,7 +1453,6 @@ paths:
           schema: { type: string, format: uuid }
       responses:
         '200':
-          description: Detail
           content:
             application/json:
               schema:
@@ -1467,7 +1466,7 @@ paths:
     put:
       tags:
         - Experiments
-      summary: Обновить эксперимент (DRAFT/REJECTED)
+      summary: Обновить эксперимент
       parameters:
         - name: id
           in: path
@@ -1481,7 +1480,47 @@ paths:
               $ref: '#/components/schemas/CreateExperimentRequest'
       responses:
         '200':
-          description: Updated
+          description: Обновлено
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /experiments/{id}/versions:
+    get:
+      tags:
+        - Experiments
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          content:
+            application/json:
+              type: array
+              items:
+                $ref: '#/components/schemas/Experiment'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':

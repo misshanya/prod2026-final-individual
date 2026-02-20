@@ -23,6 +23,7 @@ type service interface {
 	UpdateExperiment(ctx context.Context, id uuid.UUID, name *string, traffic *int16, targeting *string, variants *[]models.Variant, metrics *[]models.ExperimentMetricBind, callerId uuid.UUID, callerRole models.UserRole) (*models.Experiment, error)
 	RemoveApprover(ctx context.Context, experimenterID, approverID uuid.UUID) error
 	GetExperimentReport(ctx context.Context, experimentId uuid.UUID, from, to time.Time, callerId uuid.UUID, callerRole models.UserRole) (*models.ExperimentReport, error)
+	GetExperimentVersions(ctx context.Context, expID uuid.UUID, limit, offset int32) ([]models.Experiment, error)
 }
 
 type Handler struct {

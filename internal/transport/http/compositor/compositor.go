@@ -172,6 +172,10 @@ func (c *Compositor) PutExperimentsId(ctx echo.Context, id uuid.UUID) error {
 	return c.experiments.Update(ctx, id)
 }
 
+func (c *Compositor) GetExperimentsIdVersions(ctx echo.Context, id types.UUID, params v1.GetExperimentsIdVersionsParams) error {
+	return c.experiments.GetExperimentVersions(ctx, id, params)
+}
+
 func (c *Compositor) PostExperimentersIdApprovers(ctx echo.Context, id uuid.UUID) error {
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
 		return err

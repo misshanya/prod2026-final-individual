@@ -662,6 +662,86 @@ func (_c *mockrepo_GetExperiment_Call) RunAndReturn(run func(ctx context.Context
 	return _c
 }
 
+// GetExperimentVersions provides a mock function for the type mockrepo
+func (_mock *mockrepo) GetExperimentVersions(ctx context.Context, expID uuid.UUID, limit int32, offset int32) ([]models.Experiment, error) {
+	ret := _mock.Called(ctx, expID, limit, offset)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetExperimentVersions")
+	}
+
+	var r0 []models.Experiment
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, int32, int32) ([]models.Experiment, error)); ok {
+		return returnFunc(ctx, expID, limit, offset)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, int32, int32) []models.Experiment); ok {
+		r0 = returnFunc(ctx, expID, limit, offset)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]models.Experiment)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID, int32, int32) error); ok {
+		r1 = returnFunc(ctx, expID, limit, offset)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// mockrepo_GetExperimentVersions_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetExperimentVersions'
+type mockrepo_GetExperimentVersions_Call struct {
+	*mock.Call
+}
+
+// GetExperimentVersions is a helper method to define mock.On call
+//   - ctx context.Context
+//   - expID uuid.UUID
+//   - limit int32
+//   - offset int32
+func (_e *mockrepo_Expecter) GetExperimentVersions(ctx interface{}, expID interface{}, limit interface{}, offset interface{}) *mockrepo_GetExperimentVersions_Call {
+	return &mockrepo_GetExperimentVersions_Call{Call: _e.mock.On("GetExperimentVersions", ctx, expID, limit, offset)}
+}
+
+func (_c *mockrepo_GetExperimentVersions_Call) Run(run func(ctx context.Context, expID uuid.UUID, limit int32, offset int32)) *mockrepo_GetExperimentVersions_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uuid.UUID
+		if args[1] != nil {
+			arg1 = args[1].(uuid.UUID)
+		}
+		var arg2 int32
+		if args[2] != nil {
+			arg2 = args[2].(int32)
+		}
+		var arg3 int32
+		if args[3] != nil {
+			arg3 = args[3].(int32)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *mockrepo_GetExperimentVersions_Call) Return(experiments []models.Experiment, err error) *mockrepo_GetExperimentVersions_Call {
+	_c.Call.Return(experiments, err)
+	return _c
+}
+
+func (_c *mockrepo_GetExperimentVersions_Call) RunAndReturn(run func(ctx context.Context, expID uuid.UUID, limit int32, offset int32) ([]models.Experiment, error)) *mockrepo_GetExperimentVersions_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetMetricsDefs provides a mock function for the type mockrepo
 func (_mock *mockrepo) GetMetricsDefs(ctx context.Context, expID uuid.UUID) ([]models.MetricDef, error) {
 	ret := _mock.Called(ctx, expID)

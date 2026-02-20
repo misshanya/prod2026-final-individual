@@ -392,6 +392,50 @@ func (r *Repo) GetVariant(ctx context.Context, variantID uuid.UUID) (*models.Var
 	return &variantModel, nil
 }
 
+func (r *Repo) GetExperimentVersions(ctx context.Context, expID uuid.UUID, limit, offset int32) ([]models.Experiment, error) {
+	arg := storage.GetExperimentVersionsParams{
+		ExperimentID: expID,
+		Limit:        limit,
+		Offset:       offset,
+	}
+
+	rows, err := r.q.GetExperimentVersions(ctx, arg)
+	if err != nil {
+		return nil, err
+	}
+
+	result := make([]models.Experiment, len(rows))
+	for i, row := range rows {
+		var variants []VariantFromJSON
+		if err := json.Unmarshal(row.Variants, &variants); err != nil {
+			return nil, err
+		}
+		vars := make([]models.Variant, len(variants))
+		for j, v := range variants {
+			vars[j] = models.Variant{
+				ID:           v.ID,
+				ExperimentID: row.ID,
+				Name:         v.Name,
+				Value:        v.Value,
+				Weight:       v.Weight,
+				IsControl:    v.IsControl,
+			}
+		}
+		result[i] = models.Experiment{
+			ID:           row.ID,
+			ExperimentID: row.ExperimentID,
+			FlagKey:      row.FlagKey,
+			OwnerID:      row.OwnerID,
+			Name:         row.Name,
+			Status:       models.ExperimentStatus(row.Status),
+			Version:      row.Version,
+			Traffic:      row.Traffic,
+			Variants:     vars,
+		}
+	}
+	return result, nil
+}
+
 func toModelExperiment(e storage.Experiment, variants []models.Variant) *models.Experiment {
 	res := &models.Experiment{
 		ID:           e.ID,
