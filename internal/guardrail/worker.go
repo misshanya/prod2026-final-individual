@@ -119,6 +119,8 @@ func (w *Worker) Start(ctx context.Context) {
 
 							return nil
 						})
+
+						break
 					}
 				}
 			}
