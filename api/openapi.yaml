@@ -974,7 +974,7 @@ paths:
     get:
       tags:
         - Users
-      summary: Список пользователей (ADMIN/VIEWER only)
+      summary: Список пользователей
       parameters:
         - name: page
           in: query
@@ -1004,7 +1004,7 @@ paths:
     post:
       tags:
         - Users
-      summary: Создать пользователя (ADMIN only)
+      summary: Создать пользователя
       requestBody:
         required: true
         content:

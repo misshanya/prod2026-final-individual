@@ -34,11 +34,23 @@ func (h *Handler) GetFlag(c echo.Context, key string) error {
 func (h *Handler) ListFlags(c echo.Context, params v1.GetFlagsParams) error {
 	var page, pageSize int32
 	if params.Page != nil {
+		if *params.Page <= 0 {
+			return c.JSON(http.StatusBadRequest, &dto.HTTPStatus{
+				Code:    http.StatusBadRequest,
+				Message: "page must ge gte 1",
+			})
+		}
 		page = int32(*params.Page)
 	} else {
 		page = 1
 	}
 	if params.Size != nil {
+		if *params.Size <= 0 || *params.Size > 100 {
+			return c.JSON(http.StatusBadRequest, &dto.HTTPStatus{
+				Code:    http.StatusBadRequest,
+				Message: "size must be between 1 and 100",
+			})
+		}
 		pageSize = int32(*params.Size)
 	} else {
 		pageSize = 10
