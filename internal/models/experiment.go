@@ -60,6 +60,9 @@ const (
 type ExperimentResult struct {
 	Type            string
 	WinnerVariantID *uuid.UUID
+	Hypothesis      string
+	PrimaryMetric   string
+	Tags            []string
 }
 
 type Metric struct {

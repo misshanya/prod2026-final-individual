@@ -196,9 +196,16 @@ func (h *Handler) Finish(c echo.Context, id uuid.UUID) error {
 		})
 	}
 
+	var tags []string
+	if req.Tags != nil {
+		tags = *req.Tags
+	}
 	result := models.ExperimentResult{
 		Type:            string(req.ResultType),
 		WinnerVariantID: req.WinnerVariantID,
+		Hypothesis:      req.Hypothesis,
+		PrimaryMetric:   req.PrimaryMetric,
+		Tags:            tags,
 	}
 
 	exp, err := h.service.UpdateExperimentStatus(c.Request().Context(), id, models.UserRole(userRole), userId, models.ActionFinish, &req.Comment, &result)

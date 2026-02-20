@@ -63,6 +63,10 @@ import (
 	notificationsservice "prod3-2026/internal/service/notifications"
 	notificationshandler "prod3-2026/internal/transport/http/v1/notifications"
 
+	learningsrepo "prod3-2026/internal/repository/learnings"
+	learningsservice "prod3-2026/internal/service/learnings"
+	learningshandler "prod3-2026/internal/transport/http/v1/learnings"
+
 	mymiddleware "prod3-2026/internal/transport/http/middleware"
 )
 
@@ -114,8 +118,12 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 	a.notificationService = notificationsService
 	notificationsHandler := notificationshandler.New(notificationsService)
 
+	learningsRepo := learningsrepo.New(a.dbPool)
+	learningsService := learningsservice.New(learningsRepo)
+	learningsHandler := learningshandler.New(learningsService)
+
 	experimentsRepo := experimentsrepo.New(a.dbPool)
-	experimentsService := experimentsservice.New(experimentsRepo, usersService, flagsService, notificationsService, transactor)
+	experimentsService := experimentsservice.New(experimentsRepo, usersService, flagsService, notificationsService, learningsService, transactor)
 	experimentsHandler := experimentshandler.New(experimentsService)
 
 	decisionEngine := engine.New(experimentsRepo, m)
@@ -147,6 +155,7 @@ func New(ctx context.Context, cfg *config.Config, l *slog.Logger) (*App, error) 
 		metricsHandler,
 		guardrailsHandler,
 		notificationsHandler,
+		learningsHandler,
 		readinessService,
 	)
 

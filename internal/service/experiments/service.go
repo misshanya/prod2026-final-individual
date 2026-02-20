@@ -45,11 +45,16 @@ type notificationService interface {
 	Enqueue(ctx context.Context, notification models.Notification, fingerprint string, throttlingSecs float64) error
 }
 
+type learningsService interface {
+	Create(ctx context.Context, l models.Learning) error
+}
+
 type service struct {
 	repo                repo
 	userService         userService
 	flagsService        flagsService
 	notificationService notificationService
+	learningsService    learningsService
 	transactor          transactor
 }
 
@@ -58,6 +63,7 @@ func New(
 	userService userService,
 	flagsService flagsService,
 	notification notificationService,
+	learningsService learningsService,
 	transactor transactor,
 ) *service {
 	return &service{
@@ -65,6 +71,7 @@ func New(
 		userService:         userService,
 		flagsService:        flagsService,
 		notificationService: notification,
+		learningsService:    learningsService,
 		transactor:          transactor,
 	}
 }

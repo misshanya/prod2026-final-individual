@@ -252,6 +252,18 @@ func (s *service) UpdateExperimentStatus(ctx context.Context, id uuid.UUID, call
 			}
 			updatedExp = updExp
 
+			err = s.learningsService.Create(txCtx, models.Learning{
+				ExperimentID:  exp.ExperimentID,
+				Hypothesis:    result.Hypothesis,
+				PrimaryMetric: result.PrimaryMetric,
+				ResultType:    result.Type,
+				Comment:       *comment,
+				Tags:          result.Tags,
+			})
+			if err != nil {
+				return fmt.Errorf("failed to save learning: %w", err)
+			}
+
 			if result.Type == "ROLLOUT" {
 				winnerValue, err := s.repo.GetVariant(txCtx, *result.WinnerVariantID)
 				if err != nil {

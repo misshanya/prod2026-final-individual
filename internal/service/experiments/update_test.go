@@ -83,8 +83,9 @@ func TestService_UpdateExperiment(t *testing.T) {
 			userService := newMockuserService(t)
 			flagsService := newMockflagsService(t)
 			notificationService := newMocknotificationService(t)
+			learningsService := newMocklearningsService(t)
 			transactor := newMocktransactor(t)
-			s := New(repo, userService, flagsService, notificationService, transactor)
+			s := New(repo, userService, flagsService, notificationService, learningsService, transactor)
 			if tt.setup != nil {
 				tt.setup(deps{repo: repo, userService: userService, flagsService: flagsService, transactor: transactor})
 			}
@@ -119,6 +120,7 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 		userService         *mockuserService
 		flagsService        *mockflagsService
 		notificationService *mocknotificationService
+		learningsService    *mocklearningsService
 		transactor          *mocktransactor
 	}
 	tests := []struct {
@@ -361,6 +363,7 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 				d.repo.EXPECT().GetVariant(mock.Anything, winnerID).Return(&models.Variant{Value: "val"}, nil)
 				d.flagsService.EXPECT().UpdateDefaultValue(mock.Anything, "key", "val").Return(nil)
 				d.notificationService.EXPECT().Enqueue(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil)
+				d.learningsService.EXPECT().Create(mock.Anything, mock.Anything).Return(nil)
 			},
 			want:    &models.Experiment{ID: expID, Status: models.ExperimentStatusFinished},
 			wantErr: false,
@@ -404,10 +407,11 @@ func TestService_UpdateExperimentStatus(t *testing.T) {
 			userService := newMockuserService(t)
 			flagsService := newMockflagsService(t)
 			notificationService := newMocknotificationService(t)
+			learningsService := newMocklearningsService(t)
 			transactor := newMocktransactor(t)
-			s := New(repo, userService, flagsService, notificationService, transactor)
+			s := New(repo, userService, flagsService, notificationService, learningsService, transactor)
 			if tt.setup != nil {
-				tt.setup(deps{repo: repo, userService: userService, flagsService: flagsService, notificationService: notificationService, transactor: transactor})
+				tt.setup(deps{repo: repo, userService: userService, flagsService: flagsService, notificationService: notificationService, learningsService: learningsService, transactor: transactor})
 			}
 			got, err := s.UpdateExperimentStatus(context.Background(), tt.args.id, tt.args.callerRole, tt.args.callerID, tt.args.action, tt.args.comment, tt.args.result)
 			if tt.wantErr {

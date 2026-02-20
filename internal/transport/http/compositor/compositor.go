@@ -11,6 +11,7 @@ import (
 	"prod3-2026/internal/transport/http/v1/experiments"
 	"prod3-2026/internal/transport/http/v1/flags"
 	"prod3-2026/internal/transport/http/v1/guardrails"
+	"prod3-2026/internal/transport/http/v1/learnings"
 	"prod3-2026/internal/transport/http/v1/metrics"
 	"prod3-2026/internal/transport/http/v1/notifications"
 	"prod3-2026/internal/transport/http/v1/users"
@@ -33,6 +34,7 @@ type Compositor struct {
 	metrics          *metrics.Handler
 	guardrails       *guardrails.Handler
 	notifications    *notifications.Handler
+	learnings        *learnings.Handler
 	readinessService readinessService
 }
 
@@ -45,6 +47,7 @@ func New(
 	metrics *metrics.Handler,
 	guardrails *guardrails.Handler,
 	notifications *notifications.Handler,
+	learnings *learnings.Handler,
 	readinessService readinessService,
 ) *Compositor {
 	return &Compositor{
@@ -56,6 +59,7 @@ func New(
 		metrics:          metrics,
 		guardrails:       guardrails,
 		notifications:    notifications,
+		learnings:        learnings,
 		readinessService: readinessService,
 	}
 }
@@ -385,4 +389,18 @@ func (c *Compositor) DeleteNotificationsChannelsId(ctx echo.Context, id types.UU
 		return err
 	}
 	return c.notifications.DeleteChannel(ctx, id)
+}
+
+// Learnings
+
+func (c *Compositor) GetExperimentsIdLearnings(ctx echo.Context, id types.UUID) error {
+	return c.learnings.GetByExperiment(ctx, id)
+}
+
+func (c *Compositor) GetLearnings(ctx echo.Context, params v1.GetLearningsParams) error {
+	return c.learnings.Search(ctx, params)
+}
+
+func (c *Compositor) GetLearningsSimilar(ctx echo.Context, params v1.GetLearningsSimilarParams) error {
+	return c.learnings.GetSimilar(ctx, params)
 }

@@ -626,6 +626,8 @@ components:
       required:
         - resultType
         - comment
+        - hypothesis
+        - primaryMetric
       properties:
         resultType:
             type: string
@@ -635,6 +637,71 @@ components:
             format: uuid
         comment:
             type: string
+        hypothesis:
+          type: string
+        primaryMetric:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+
+    LearningSummary:
+      type: object
+      properties:
+        experimentId:
+          type: string
+          format: uuid
+        experimentName:
+          type: string
+        flagKey:
+          type: string
+        hypothesis:
+          type: string
+        resultType:
+          type: string
+        comment:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+
+    SimilarLearning:
+      type: object
+      properties:
+        experimentId:
+          type: string
+          format: uuid
+        experimentName:
+          type: string
+        resultType:
+          type: string
+        hypothesis:
+          type: string
+
+    LearningDetails:
+      type: object
+      properties:
+        experimentId:
+          type: string
+          format: uuid
+        hypothesis:
+          type: string
+        primaryMetric:
+          type: string
+        resultType:
+          type: string
+          enum: [ ROLLOUT, ROLLBACK, NO_EFFECT ]
+        comment:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
 
     CreateGuardrailRequest:
       type: object
@@ -2107,5 +2174,113 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /learnings:
+    get:
+      tags:
+        - Learnings
+      summary: Поиск по базе знаний экспериментов
+      parameters:
+        - name: query
+          in: query
+          required: false
+          schema:
+            type: string
+
+        - name: tags
+          in: query
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LearningSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /learnings/similar:
+    get:
+      tags:
+        - Learnings
+      summary: Найти похожие эксперименты
+      parameters:
+        - name: flagKey
+          in: query
+          required: true
+          schema:
+              type: string
+
+        - name: tags
+          in: query
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SimilarLearning'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /experiments/{id}/learnings:
+    get:
+      tags:
+        - Learnings
+      summary: Получить выводы по конкретному эксперименту
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearningDetails'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'

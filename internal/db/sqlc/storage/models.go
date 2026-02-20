@@ -68,6 +68,16 @@ type ExperimentAuditLog struct {
 	CreatedAt    pgtype.Timestamptz
 }
 
+type ExperimentLearning struct {
+	ExperimentID  uuid.UUID
+	Hypothesis    string
+	PrimaryMetric string
+	ResultType    string
+	Comment       string
+	Tags          []string
+	CreatedAt     pgtype.Timestamptz
+}
+
 type ExperimentMetric struct {
 	ExperimentID uuid.UUID
 	MetricID     uuid.UUID

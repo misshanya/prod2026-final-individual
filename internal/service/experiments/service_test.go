@@ -11,7 +11,8 @@ func TestNew(t *testing.T) {
 	userService := newMockuserService(t)
 	flagsService := newMockflagsService(t)
 	notificationService := newMocknotificationService(t)
+	learningsService := newMocklearningsService(t)
 	transactor := newMocktransactor(t)
-	s := New(repo, userService, flagsService, notificationService, transactor)
+	s := New(repo, userService, flagsService, notificationService, learningsService, transactor)
 	assert.NotNil(t, s)
 }
