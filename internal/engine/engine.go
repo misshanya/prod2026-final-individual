@@ -32,6 +32,8 @@ func New(repo expRepo, metrics metrics) *Engine {
 }
 
 func (e *Engine) IsReady() bool {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
 	return e.config != nil
 }
 
