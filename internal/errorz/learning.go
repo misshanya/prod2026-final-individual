@@ -3,5 +3,5 @@ package errorz
 import "errors"
 
 var (
-	LearningNotFound = errors.New("learning not found")
+	ErrLearningNotFound = errors.New("learning not found")
 )

@@ -14,7 +14,7 @@ import (
 func (h *Handler) GetByExperiment(c echo.Context, id uuid.UUID) error {
 	learning, err := h.service.GetByExperiment(c.Request().Context(), id)
 	if err != nil {
-		if errors.Is(err, errorz.LearningNotFound) {
+		if errors.Is(err, errorz.ErrLearningNotFound) {
 			return c.JSON(http.StatusNotFound, &dto.HTTPStatus{
 				Code:    http.StatusNotFound,
 				Message: "learning not found",

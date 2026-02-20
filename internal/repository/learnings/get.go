@@ -24,7 +24,7 @@ func (r *repo) GetByExperiment(ctx context.Context, expID uuid.UUID) (*models.Le
 	learningDb, err := q.GetLearning(ctx, expID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, errorz.LearningNotFound
+			return nil, errorz.ErrLearningNotFound
 		}
 		return nil, err
 	}
