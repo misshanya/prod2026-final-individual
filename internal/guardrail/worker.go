@@ -96,7 +96,7 @@ func (w *Worker) Start(ctx context.Context) {
 							continue
 						}
 
-						_ = w.transactor.RunInTx(ctx, func(txCtx context.Context) error {
+						err = w.transactor.RunInTx(ctx, func(txCtx context.Context) error {
 							if err := w.repo.LogGuardrailTrigger(txCtx, models.GuardRailTriggerLog{
 								GuardRailID:    rule.ID,
 								ExperimentID:   rule.ExperimentID,
@@ -119,6 +119,10 @@ func (w *Worker) Start(ctx context.Context) {
 
 							return nil
 						})
+						if err != nil {
+							slog.Default().Error("error handling guardrail trigger transaction", "err", err.Error(), "guardrail_id", rule.ID, "experiment_id", rule.ExperimentID)
+							continue
+						}
 
 						break
 					}
