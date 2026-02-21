@@ -74,6 +74,7 @@ func (r *Repo) GetVariantStats(ctx context.Context, expID uuid.UUID, metricName 
 			IsControl:   row.IsControl,
 			Impressions: row.Impressions,
 			Conversions: row.Conversions,
+			TotalValue:  row.TotalValue,
 		}
 	}
 
