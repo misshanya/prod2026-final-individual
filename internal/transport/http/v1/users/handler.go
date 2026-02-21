@@ -3,9 +3,12 @@ package users
 import (
 	"context"
 	"prod3-2026/internal/models"
+	v1 "prod3-2026/internal/transport/http/v1"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/google/uuid"
+
+	openapitypes "github.com/oapi-codegen/runtime/types"
 )
 
 type service interface {
@@ -26,4 +29,15 @@ type Handler struct {
 
 func New(service service) *Handler {
 	return &Handler{service: service, validator: validator.New()}
+}
+
+func toV1User(u *models.User) *v1.User {
+	email := openapitypes.Email(u.Email)
+	id := u.ID
+	role := v1.UserRole(u.Role)
+	return &v1.User{
+		Email: &email,
+		Id:    &id,
+		Role:  &role,
+	}
 }

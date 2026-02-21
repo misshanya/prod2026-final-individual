@@ -32,5 +32,5 @@ func (h *Handler) CreateUser(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, errorz.ErrInternalServerError.Error())
 	}
 
-	return c.JSON(http.StatusCreated, mappers.ToV1User(u))
+	return c.JSON(http.StatusCreated, toV1User(u))
 }

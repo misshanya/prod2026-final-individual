@@ -69,5 +69,5 @@ func (h *Handler) updateCommon(c echo.Context, targetUserID uuid.UUID) error {
 		})
 	}
 
-	return c.JSON(http.StatusOK, mappers.ToV1User(u))
+	return c.JSON(http.StatusOK, toV1User(u))
 }

@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"prod3-2026/internal/errorz"
 	"prod3-2026/internal/transport/http/dto"
-	"prod3-2026/internal/transport/http/mappers"
 	"prod3-2026/internal/transport/http/middleware"
 	v1 "prod3-2026/internal/transport/http/v1"
 
@@ -89,7 +88,7 @@ func (h *Handler) getCommon(c echo.Context, targetUserID uuid.UUID) error {
 		})
 	}
 
-	resp := mappers.ToV1User(u)
+	resp := toV1User(u)
 
 	return c.JSON(http.StatusOK, resp)
 }
@@ -131,7 +130,7 @@ func (h *Handler) ListUsers(c echo.Context, params v1.GetUsersParams) error {
 
 	resp := make([]*v1.User, len(users))
 	for i, u := range users {
-		resp[i] = mappers.ToV1User(u)
+		resp[i] = toV1User(u)
 	}
 
 	return c.JSON(http.StatusOK, resp)

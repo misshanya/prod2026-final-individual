@@ -33,7 +33,7 @@ func (h *Handler) Login(c echo.Context) error {
 
 	resp := v1.AuthResponse{
 		Token: &token,
-		User:  mappers.ToV1User(u),
+		User:  toV1User(u),
 	}
 	return c.JSON(http.StatusOK, resp)
 }
