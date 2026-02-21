@@ -42,7 +42,7 @@ func (h *Handler) Create(c echo.Context, expId uuid.UUID) error {
 				Message: err.Error(),
 			})
 		}
-		slog.Default().Error("failed to create guardrail", "err", err.Error())
+		slog.Error("failed to create guardrail", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),

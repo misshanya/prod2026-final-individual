@@ -25,13 +25,13 @@ func (s *Service) ProcessNotifications(ctx context.Context, interval time.Durati
 		case <-ticker.C:
 			notifications, err := s.repo.GetPending(ctx)
 			if err != nil {
-				slog.Default().Error("failed to get pending notifications", "err", err.Error())
+				slog.Error("failed to get pending notifications", "err", err.Error())
 				continue
 			}
 
 			channels, err := s.repo.GetChannels(ctx)
 			if err != nil {
-				slog.Default().Error("failed to get notification channels", "err", err.Error())
+				slog.Error("failed to get notification channels", "err", err.Error())
 				continue
 			}
 
@@ -46,7 +46,7 @@ func (s *Service) processSingleNotification(ctx context.Context, notification *m
 	for _, ch := range channels {
 		sender := s.getSender(ch.Type)
 		if sender == nil {
-			slog.Default().Error("no sender found for channel type", "type", ch.Type)
+			slog.Error("no sender found for channel type", "type", ch.Type)
 			continue
 		}
 
@@ -56,16 +56,16 @@ func (s *Service) processSingleNotification(ctx context.Context, notification *m
 
 		err := sender.Send(ctx, notification.Payload, ch.Config)
 		if err != nil {
-			slog.Default().Error("failed to send notification", "err", err.Error(), "channel", ch.Name)
+			slog.Error("failed to send notification", "err", err.Error(), "channel", ch.Name)
 			continue
 		}
 
-		slog.Default().Info("notification sent successfully", "channel", ch.Name, "notification_id", notification.ID)
+		slog.Info("notification sent successfully", "channel", ch.Name, "notification_id", notification.ID)
 	}
 
 	err := s.repo.ChangeNotificationStatus(ctx, notification.ID, "sent")
 	if err != nil {
-		slog.Default().Error("failed to update notification status", "err", err.Error(), "notification_id", notification.ID)
+		slog.Error("failed to update notification status", "err", err.Error(), "notification_id", notification.ID)
 	}
 }
 

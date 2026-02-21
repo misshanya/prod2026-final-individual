@@ -22,7 +22,7 @@ func (h *Handler) GetById(c echo.Context, id uuid.UUID) error {
 				Message: "experiment not found",
 			})
 		}
-		slog.Default().Error("failed to get experiment", "err", err.Error())
+		slog.Error("failed to get experiment", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),
@@ -66,7 +66,7 @@ func (h *Handler) List(c echo.Context, params v1.GetExperimentsParams) error {
 
 	exps, err := h.service.ListExperiments(c.Request().Context(), params.FlagKey, status, pageSize, offset)
 	if err != nil {
-		slog.Default().Error("failed to list experiments", "err", err.Error())
+		slog.Error("failed to list experiments", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),
@@ -110,7 +110,7 @@ func (h *Handler) GetExperimentVersions(c echo.Context, id uuid.UUID, params v1.
 
 	exps, err := h.service.GetExperimentVersions(c.Request().Context(), id, pageSize, offset)
 	if err != nil {
-		slog.Default().Error("failed to get experiment versions", "err", err.Error())
+		slog.Error("failed to get experiment versions", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),

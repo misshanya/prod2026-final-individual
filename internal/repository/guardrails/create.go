@@ -19,7 +19,7 @@ func (r *repo) Create(ctx context.Context, gr models.GuardRail) (*models.GuardRa
 	}
 	defer func() {
 		if err := tx.Rollback(ctx); err != nil && !errors.Is(err, pgx.ErrTxClosed) {
-			slog.Default().Error("failed to rollback transaction", "error", err)
+			slog.Error("failed to rollback transaction", "error", err)
 		}
 	}()
 

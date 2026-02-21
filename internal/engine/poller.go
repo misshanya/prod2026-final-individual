@@ -23,7 +23,7 @@ func (e *Engine) StartPoller(ctx context.Context, interval time.Duration) {
 		case <-ticker.C:
 			newConfig, err := e.newConfiguration(ctx)
 			if err != nil {
-				slog.Default().Error("failed to build engine config", "error", err)
+				slog.Error("failed to build engine config", "error", err)
 				continue
 			}
 

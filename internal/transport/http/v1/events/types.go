@@ -46,7 +46,7 @@ func (h *Handler) CreateNewType(c echo.Context) error {
 				Message: errorz.ErrEventTypeAlreadyExists.Error(),
 			})
 		}
-		slog.Default().Error("failed to create new event type", "err", err.Error())
+		slog.Error("failed to create new event type", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),
@@ -72,7 +72,7 @@ func (h *Handler) ListTypes(c echo.Context, params v1.GetEventsTypesParams) erro
 
 	types, err := h.service.ListEventTypes(c.Request().Context(), pageSize, offset)
 	if err != nil {
-		slog.Default().Error("failed to list event types", "err", err.Error())
+		slog.Error("failed to list event types", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),
@@ -89,7 +89,7 @@ func (h *Handler) ListTypes(c echo.Context, params v1.GetEventsTypesParams) erro
 func (h *Handler) DeleteType(c echo.Context, name string) error {
 	err := h.service.DeleteEventType(c.Request().Context(), name)
 	if err != nil {
-		slog.Default().Error("failed to delete event type", "err", err.Error())
+		slog.Error("failed to delete event type", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),

@@ -13,7 +13,7 @@ import (
 func (h *Handler) Delete(c echo.Context, id uuid.UUID) error {
 	err := h.service.Delete(c.Request().Context(), id)
 	if err != nil {
-		slog.Default().Error("error deleting metric", "id", id, "error", err)
+		slog.Error("error deleting metric", "id", id, "error", err)
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),

@@ -21,7 +21,7 @@ func (h *Handler) GetFlag(c echo.Context, key string) error {
 				Message: "flag not found",
 			})
 		}
-		slog.Default().Error("failed to get flag", "err", err.Error())
+		slog.Error("failed to get flag", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),
@@ -59,7 +59,7 @@ func (h *Handler) ListFlags(c echo.Context, params v1.GetFlagsParams) error {
 
 	flags, err := h.service.ListFlags(c.Request().Context(), pageSize, offset)
 	if err != nil {
-		slog.Default().Error("failed to list flags", "err", err.Error())
+		slog.Error("failed to list flags", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),

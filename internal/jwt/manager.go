@@ -97,7 +97,7 @@ func (m *Manager) ParseDecisionID(idString string) (uuid.UUID, string, *models.F
 		if err == nil {
 			decID = did
 		} else {
-			slog.Default().Error("failed to parse decision_id")
+			slog.Error("failed to parse decision_id")
 		}
 	}
 	sub, _ := claims["sub"].(string)
@@ -109,7 +109,7 @@ func (m *Manager) ParseDecisionID(idString string) (uuid.UUID, string, *models.F
 		if err == nil {
 			variantId = &vid
 		} else {
-			slog.Default().Error("failed to parse variant_id")
+			slog.Error("failed to parse variant_id")
 		}
 	}
 
@@ -124,7 +124,7 @@ func (m *Manager) ParseDecisionID(idString string) (uuid.UUID, string, *models.F
 		if err == nil {
 			expID = &eid
 		} else {
-			slog.Default().Error("failed to parse exp_id")
+			slog.Error("failed to parse exp_id")
 		}
 	}
 

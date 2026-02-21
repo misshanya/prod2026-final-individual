@@ -62,7 +62,7 @@ func (s *tgSender) Send(ctx context.Context, payload string, config json.RawMess
 	defer func() {
 		err := resp.Body.Close()
 		if err != nil {
-			slog.Default().Error("failed to close response body", "err", err.Error())
+			slog.Error("failed to close response body", "err", err.Error())
 		}
 	}()
 

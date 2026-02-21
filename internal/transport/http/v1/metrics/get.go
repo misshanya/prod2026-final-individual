@@ -21,7 +21,7 @@ func (h *Handler) Get(c echo.Context, id uuid.UUID) error {
 				Message: "metric not found",
 			})
 		}
-		slog.Default().Error("error getting metric", "id", id, "error", err)
+		slog.Error("error getting metric", "id", id, "error", err)
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),
@@ -58,7 +58,7 @@ func (h *Handler) List(c echo.Context, params v1.GetMetricsParams) error {
 
 	metrics, err := h.service.List(c.Request().Context(), pageSize, offset)
 	if err != nil {
-		slog.Default().Error("error listing metrics", "error", err)
+		slog.Error("error listing metrics", "error", err)
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),

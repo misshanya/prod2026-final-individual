@@ -29,7 +29,7 @@ func (h *Handler) GetExperimenter(c echo.Context, id uuid.UUID) error {
 				Message: errorz.ErrUserIsNotExperimenter.Error(),
 			})
 		}
-		slog.Default().Error("failed to get experimenter", "err", err.Error())
+		slog.Error("failed to get experimenter", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),
@@ -81,7 +81,7 @@ func (h *Handler) getCommon(c echo.Context, targetUserID uuid.UUID) error {
 				Message: "user not found",
 			})
 		}
-		slog.Default().Error("failed to get user", "err", err.Error())
+		slog.Error("failed to get user", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),
@@ -121,7 +121,7 @@ func (h *Handler) ListUsers(c echo.Context, params v1.GetUsersParams) error {
 
 	users, err := h.service.ListUsers(c.Request().Context(), pageSize, offset)
 	if err != nil {
-		slog.Default().Error("failed to list users", "err", err.Error())
+		slog.Error("failed to list users", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),

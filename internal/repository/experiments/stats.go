@@ -42,7 +42,7 @@ func (r *Repo) GetVariantStats(ctx context.Context, expID uuid.UUID, metricName 
 	}
 	defer func() {
 		if err := tx.Rollback(ctx); err != nil && !errors.Is(err, pgx.ErrTxClosed) {
-			slog.Default().Error("failed to rollback transaction", "error", err)
+			slog.Error("failed to rollback transaction", "error", err)
 		}
 	}()
 

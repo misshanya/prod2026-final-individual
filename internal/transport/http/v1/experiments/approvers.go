@@ -38,7 +38,7 @@ func (h *Handler) AddApprover(c echo.Context, experimenterID uuid.UUID) error {
 				Message: "User is not an approver",
 			})
 		}
-		slog.Default().Error("failed to add approver", "err", err)
+		slog.Error("failed to add approver", "err", err)
 		return c.JSON(http.StatusInternalServerError, err)
 	}
 
@@ -60,7 +60,7 @@ func (h *Handler) RemoveApprover(c echo.Context, experimenterID, approverId uuid
 				Message: "User is not an approver",
 			})
 		}
-		slog.Default().Error("failed to add approver", "err", err)
+		slog.Error("failed to add approver", "err", err)
 		return c.JSON(http.StatusInternalServerError, err)
 	}
 
@@ -86,7 +86,7 @@ func (h *Handler) SetMinApprovals(c echo.Context, id uuid.UUID) error {
 				Message: "User not found",
 			})
 		}
-		slog.Default().Error("failed to set min approvals", "id", id, "err", err)
+		slog.Error("failed to set min approvals", "id", id, "err", err)
 		return c.JSON(http.StatusInternalServerError, errorz.ErrInternalServerError.Error())
 	}
 

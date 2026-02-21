@@ -27,7 +27,7 @@ func (h *Handler) Login(c echo.Context) error {
 		if errors.Is(err, errorz.ErrInvalidCredentials) || errors.Is(err, errorz.ErrUserNotFound) {
 			return c.JSON(http.StatusUnauthorized, errorz.ErrInvalidCredentials.Error())
 		}
-		slog.Default().Error("failed to login", "err", err.Error())
+		slog.Error("failed to login", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, errorz.ErrInternalServerError.Error())
 	}
 

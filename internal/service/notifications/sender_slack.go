@@ -59,7 +59,7 @@ func (s *slackSender) Send(ctx context.Context, payload string, config json.RawM
 	defer func() {
 		err := resp.Body.Close()
 		if err != nil {
-			slog.Default().Error("failed to close response body", "err", err.Error())
+			slog.Error("failed to close response body", "err", err.Error())
 		}
 	}()
 

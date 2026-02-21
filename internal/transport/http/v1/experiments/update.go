@@ -101,7 +101,7 @@ func (h *Handler) Update(c echo.Context, id uuid.UUID) error {
 				Message: "invalid value type",
 			})
 		}
-		slog.Default().Error("failed to update experiment", "error", err)
+		slog.Error("failed to update experiment", "error", err)
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: "failed to update experiment",

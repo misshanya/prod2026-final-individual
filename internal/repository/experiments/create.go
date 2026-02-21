@@ -21,7 +21,7 @@ func (r *Repo) CreateExperiment(ctx context.Context, flagKey, name string, traff
 	}
 	defer func() {
 		if err := tx.Rollback(ctx); err != nil && !errors.Is(err, pgx.ErrTxClosed) {
-			slog.Default().Error("failed to rollback transaction", "error", err)
+			slog.Error("failed to rollback transaction", "error", err)
 		}
 	}()
 
@@ -90,7 +90,7 @@ func (r *Repo) CreateNewVersion(ctx context.Context, parentID uuid.UUID, name *s
 	}
 	defer func() {
 		if err := tx.Rollback(ctx); err != nil && !errors.Is(err, pgx.ErrTxClosed) {
-			slog.Default().Error("failed to rollback transaction", "error", err)
+			slog.Error("failed to rollback transaction", "error", err)
 		}
 	}()
 

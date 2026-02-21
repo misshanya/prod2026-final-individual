@@ -55,7 +55,7 @@ func (h *Handler) PatchFlagsKey(c echo.Context, key string) error {
 				Message: "flag not found",
 			})
 		}
-		slog.Default().Error("failed to update flag", "err", err.Error())
+		slog.Error("failed to update flag", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, errorz.ErrInternalServerError.Error())
 	}
 

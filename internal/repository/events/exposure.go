@@ -20,7 +20,7 @@ func (r *repo) SendExposureEvent(ctx context.Context, event models.ExposureEvent
 	}
 	defer func() {
 		if err := tx.Rollback(ctx); err != nil && !errors.Is(err, pgx.ErrTxClosed) {
-			slog.Default().Error("failed to rollback transaction", "error", err)
+			slog.Error("failed to rollback transaction", "error", err)
 		}
 	}()
 

@@ -62,7 +62,7 @@ func (h *Handler) updateCommon(c echo.Context, targetUserID uuid.UUID) error {
 				Message: errorz.ErrForbidden.Error(),
 			})
 		}
-		slog.Default().Error("failed to update user", "err", err.Error())
+		slog.Error("failed to update user", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),

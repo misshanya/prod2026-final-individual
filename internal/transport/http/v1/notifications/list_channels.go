@@ -38,7 +38,7 @@ func (h *Handler) ListChannels(c echo.Context, params v1.GetNotificationsChannel
 
 	channels, err := h.service.ListChannels(c.Request().Context(), pageSize, offset)
 	if err != nil {
-		slog.Default().Error("failed to list notification channels", "err", err.Error())
+		slog.Error("failed to list notification channels", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),

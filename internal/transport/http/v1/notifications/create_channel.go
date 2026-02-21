@@ -41,7 +41,7 @@ func (h *Handler) CreateChannel(c echo.Context) error {
 	}
 	channel, err := h.service.CreateChannel(c.Request().Context(), ch)
 	if err != nil {
-		slog.Default().Error("failed to create notification channel", "err", err.Error())
+		slog.Error("failed to create notification channel", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),

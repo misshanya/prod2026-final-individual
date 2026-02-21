@@ -46,7 +46,7 @@ func (h *Handler) ListGuardrailsByExperiment(c echo.Context, experimentId uuid.U
 				Message: "experiment not found",
 			})
 		}
-		slog.Default().Error("failed to list guardrails", "err", err.Error())
+		slog.Error("failed to list guardrails", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),

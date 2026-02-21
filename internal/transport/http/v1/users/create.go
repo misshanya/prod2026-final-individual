@@ -28,7 +28,7 @@ func (h *Handler) CreateUser(c echo.Context) error {
 		if errors.Is(err, errorz.ErrUserAlreadyExists) {
 			return c.JSON(http.StatusConflict, err.Error())
 		}
-		slog.Default().Error("failed to create user", "err", err.Error())
+		slog.Error("failed to create user", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, errorz.ErrInternalServerError.Error())
 	}
 

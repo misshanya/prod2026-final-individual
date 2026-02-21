@@ -33,7 +33,7 @@ func (h *Handler) CreateFlag(c echo.Context) error {
 		if errors.Is(err, errorz.ErrFlagAlreadyExists) {
 			return c.JSON(http.StatusConflict, map[string]string{"error": "flag with this key already exists"})
 		}
-		slog.Default().Error("failed to create flag", "err", err.Error())
+		slog.Error("failed to create flag", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, errorz.ErrInternalServerError.Error())
 	}
 

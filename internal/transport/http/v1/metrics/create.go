@@ -40,7 +40,7 @@ func (h *Handler) Create(c echo.Context) error {
 				Message: "metric with such key already exists",
 			})
 		}
-		slog.Default().Error("error creating metric", "err", err.Error())
+		slog.Error("error creating metric", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),

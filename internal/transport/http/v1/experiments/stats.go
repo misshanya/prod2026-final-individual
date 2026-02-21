@@ -36,7 +36,7 @@ func (h *Handler) GetReport(c echo.Context, expID uuid.UUID, params v1.GetExperi
 				Message: "experiment not found",
 			})
 		}
-		slog.Default().Error("failed to get experiment report", "err", err.Error())
+		slog.Error("failed to get experiment report", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),

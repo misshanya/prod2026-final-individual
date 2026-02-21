@@ -109,7 +109,7 @@ func (h *Handler) Create(c echo.Context) error {
 				Message: "one or more metrics not found",
 			})
 		}
-		slog.Default().Error("failed to create experiment", "err", err.Error())
+		slog.Error("failed to create experiment", "err", err.Error())
 		return c.JSON(http.StatusInternalServerError, &dto.HTTPStatus{
 			Code:    http.StatusInternalServerError,
 			Message: errorz.ErrInternalServerError.Error(),
