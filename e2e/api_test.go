@@ -26,6 +26,8 @@ var experimentID uuid.UUID
 
 var adminToken string
 
+var decisionID string
+
 func login(t *testing.T, email, password string) string {
 	payload := map[string]string{
 		"email":    email,
@@ -82,6 +84,7 @@ func TestE2E_MainFlow(t *testing.T) {
 	t.Log("waiting for config update")
 	time.Sleep(10 * time.Second) // ждем пока конфиг обновится в движке
 	decide(t)
+	exposure(t)
 }
 
 type CreateUserResponse struct {
@@ -543,5 +546,42 @@ func decide(t *testing.T) {
 
 	if len(body.Decisions[0].DecisionID) < 1 {
 		t.Fatal("expected non-empty decision ID")
+	}
+
+	decisionID = body.Decisions[0].DecisionID
+}
+
+func exposure(t *testing.T) {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	payload := map[string]any{
+		"events": []map[string]any{
+			{
+				"decisionId": decisionID,
+				"eventName":  "exposure",
+			},
+		},
+	}
+
+	b, _ := json.Marshal(payload)
+
+	req, err := http.NewRequest(http.MethodPost, baseURL+"/events", bytes.NewBuffer(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusAccepted {
+		t.Fatalf("expected status 202, got %d", resp.StatusCode)
 	}
 }
