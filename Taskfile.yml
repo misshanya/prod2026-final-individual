@@ -39,6 +39,10 @@ tasks:
     cmds:
       - go test -v ./internal/...
 
+  e2e-test:
+    cmds:
+      - go test -v ./e2e/...
+
   fmt:
     cmds:
       - goimports -w .
