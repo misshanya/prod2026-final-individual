@@ -639,8 +639,6 @@ components:
             type: string
         hypothesis:
           type: string
-        primaryMetric:
-          type: string
         tags:
           type: array
           items:

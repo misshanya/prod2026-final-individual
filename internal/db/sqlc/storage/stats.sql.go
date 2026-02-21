@@ -138,6 +138,35 @@ func (q *Queries) GetMetricsForExperiment(ctx context.Context, experimentID uuid
 	return items, nil
 }
 
+const getPrimaryExperimentMetric = `-- name: GetPrimaryExperimentMetric :one
+SELECT m.id, m.key, m.name, m.event_name, m.type
+FROM experiment_metrics em
+JOIN metrics m ON em.metric_id = m.id
+WHERE em.experiment_id = $1 AND em.is_primary = true
+ORDER BY m.name
+`
+
+type GetPrimaryExperimentMetricRow struct {
+	ID        uuid.UUID
+	Key       string
+	Name      string
+	EventName string
+	Type      string
+}
+
+func (q *Queries) GetPrimaryExperimentMetric(ctx context.Context, experimentID uuid.UUID) (GetPrimaryExperimentMetricRow, error) {
+	row := q.db.QueryRow(ctx, getPrimaryExperimentMetric, experimentID)
+	var i GetPrimaryExperimentMetricRow
+	err := row.Scan(
+		&i.ID,
+		&i.Key,
+		&i.Name,
+		&i.EventName,
+		&i.Type,
+	)
+	return i, err
+}
+
 const resetMetricsForExperiment = `-- name: ResetMetricsForExperiment :exec
 DELETE FROM experiment_metrics
 WHERE experiment_id = $1

@@ -204,7 +204,6 @@ func (h *Handler) Finish(c echo.Context, id uuid.UUID) error {
 		Type:            string(req.ResultType),
 		WinnerVariantID: req.WinnerVariantID,
 		Hypothesis:      req.Hypothesis,
-		PrimaryMetric:   req.PrimaryMetric,
 		Tags:            tags,
 	}
 

@@ -15,10 +15,14 @@ func (r *repo) Create(ctx context.Context, l models.Learning) error {
 	} else {
 		q = r.q
 	}
+	primaryMetric, err := q.GetPrimaryExperimentMetric(ctx, l.ExperimentID)
+	if err != nil {
+		return err
+	}
 	return q.AddLearning(ctx, storage.AddLearningParams{
 		ExperimentID:  l.ExperimentID,
 		Hypothesis:    l.Hypothesis,
-		PrimaryMetric: l.PrimaryMetric,
+		PrimaryMetric: primaryMetric.Key,
 		ResultType:    l.ResultType,
 		Comment:       l.Comment,
 		Tags:          l.Tags,
