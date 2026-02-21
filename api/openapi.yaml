@@ -1122,7 +1122,7 @@ paths:
     delete:
       tags:
         - Users
-      summary: Удалить пользователя по ID (ADMIN only)
+      summary: Удалить пользователя по ID
       responses:
         '204':
           description: удален
@@ -1139,7 +1139,7 @@ paths:
     get:
       tags:
         - Flags
-      summary: Список флагов (ADMIN/viewer only)
+      summary: Список флагов
       parameters:
         - name: page
           in: query
@@ -1717,7 +1717,7 @@ paths:
     post:
       tags:
         - Runtime
-      summary: Получить решение (Flag Evaluation)
+      summary: Получить решение
       security: [ ]
       requestBody:
         required: true
