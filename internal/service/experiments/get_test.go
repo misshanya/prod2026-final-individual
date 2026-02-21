@@ -29,8 +29,9 @@ func TestService_GetExperiment(t *testing.T) {
 			id:   id,
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, id).Return(&models.Experiment{ID: id}, nil)
+				d.repo.EXPECT().GetMetricsDefs(mock.Anything, id).Return([]models.MetricDef{}, nil)
 			},
-			want:    &models.Experiment{ID: id},
+			want:    &models.Experiment{ID: id, Metrics: &[]models.MetricDef{}},
 			wantErr: false,
 		},
 		{

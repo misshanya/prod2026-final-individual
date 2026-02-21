@@ -116,5 +116,8 @@ func (h *Handler) Create(c echo.Context) error {
 		})
 	}
 
-	return c.JSON(http.StatusCreated, toV1Experiment(exp))
+	resp := toV1Experiment(exp)
+	resp.Metrics = &req.Metrics
+
+	return c.JSON(http.StatusCreated, resp)
 }

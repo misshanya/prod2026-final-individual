@@ -43,6 +43,7 @@ type Experiment struct {
 	ResultType      *string    // ROLLOUT, ROLLBACK, NO_EFFECT
 	WinnerVariantID *uuid.UUID // id победившего варианта, если финишировали
 	FinishedAt      *time.Time
+	Metrics         *[]MetricDef
 }
 
 type Action string

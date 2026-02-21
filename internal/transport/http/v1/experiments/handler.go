@@ -46,7 +46,7 @@ func toV1Experiment(e *models.Experiment) *v1.Experiment {
 		variants[i] = toV1Variant(v)
 	}
 
-	return &v1.Experiment{
+	exp := &v1.Experiment{
 		Id:              &id,
 		FlagKey:         &e.FlagKey,
 		Name:            &e.Name,
@@ -57,6 +57,17 @@ func toV1Experiment(e *models.Experiment) *v1.Experiment {
 		Comment:         e.Comment,
 		WinnerVariantID: e.WinnerVariantID,
 	}
+	if e.Metrics != nil {
+		v1Metrics := make([]v1.ExperimentMetric, len(*e.Metrics))
+		for i, m := range *e.Metrics {
+			v1Metrics[i] = v1.ExperimentMetric{
+				Id:        m.ID,
+				IsPrimary: m.IsPrimary,
+			}
+		}
+		exp.Metrics = &v1Metrics
+	}
+	return exp
 }
 
 func toV1Variant(v models.Variant) v1.Variant {

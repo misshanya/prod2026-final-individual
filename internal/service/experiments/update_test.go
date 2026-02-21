@@ -51,6 +51,7 @@ func TestService_UpdateExperiment(t *testing.T) {
 			},
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, id).Return(&models.Experiment{ID: id, FlagKey: "key", OwnerID: ownerID, Status: models.ExperimentStatusDraft}, nil)
+				d.repo.EXPECT().GetMetricsDefs(mock.Anything, id).Return([]models.MetricDef{}, nil)
 				d.flagsService.EXPECT().GetFlag(mock.Anything, "key").Return(&models.Flag{Datatype: models.FlagDataTypeString}, nil)
 				d.repo.EXPECT().CreateNewVersion(mock.Anything, id, (*string)(nil), (*int16)(nil), (*string)(nil), mock.AnythingOfType("*[]models.Variant"), mock.AnythingOfType("*[]models.ExperimentMetricBind")).
 					Return(&models.Experiment{ID: id}, nil)
@@ -69,6 +70,7 @@ func TestService_UpdateExperiment(t *testing.T) {
 			},
 			setup: func(d deps) {
 				d.repo.EXPECT().GetExperiment(mock.Anything, id).Return(&models.Experiment{ID: id, FlagKey: "key", OwnerID: ownerID, Status: models.ExperimentStatusDraft}, nil)
+				d.repo.EXPECT().GetMetricsDefs(mock.Anything, id).Return([]models.MetricDef{}, nil)
 				d.flagsService.EXPECT().GetFlag(mock.Anything, "key").Return(&models.Flag{Datatype: models.FlagDataTypeString}, nil)
 				d.repo.EXPECT().CreateNewVersion(mock.Anything, id, (*string)(nil), (*int16)(nil), (*string)(nil), mock.AnythingOfType("*[]models.Variant"), mock.AnythingOfType("*[]models.ExperimentMetricBind")).
 					Return(nil, errors.New("error"))
