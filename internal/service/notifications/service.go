@@ -3,6 +3,7 @@ package notifications
 import (
 	"context"
 	"prod3-2026/internal/models"
+	"sync"
 
 	"github.com/google/uuid"
 )
@@ -23,6 +24,7 @@ type Service struct {
 
 	tgSender    sender
 	slackSender sender
+	workerWg    sync.WaitGroup
 }
 
 func New(repo repo) *Service {

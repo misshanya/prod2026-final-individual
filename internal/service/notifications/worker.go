@@ -15,6 +15,8 @@ type sender interface {
 func (s *Service) ProcessNotifications(ctx context.Context, interval time.Duration) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
+	s.workerWg.Add(1)
+	defer s.workerWg.Done()
 
 	for {
 		select {
@@ -76,4 +78,8 @@ func (s *Service) getSender(channelType string) sender {
 	default:
 		return nil
 	}
+}
+
+func (s *Service) StopWorker() {
+	s.workerWg.Wait()
 }

@@ -230,6 +230,12 @@ func (a *App) Stop(ctx context.Context) error {
 		stopErr = errors.Join(stopErr, fmt.Errorf("failed to shutdown http server: %w", err))
 	}
 
+	a.l.Info("Stopping notifications worker...")
+	a.notificationService.StopWorker()
+
+	a.l.Info("Stopping guardrail worker...")
+	a.guardrailWorker.Stop()
+
 	if stopErr != nil {
 		return stopErr
 	}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"prod3-2026/internal/models"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -35,6 +36,7 @@ type Worker struct {
 	notificationService notificationService
 	transactor          transactor
 	ticker              *time.Ticker
+	wg                  sync.WaitGroup
 }
 
 func NewWorker(repo repo, expRepo expRepo, notificationService notificationService, transactor transactor, interval time.Duration) *Worker {
@@ -48,10 +50,12 @@ func NewWorker(repo repo, expRepo expRepo, notificationService notificationServi
 }
 
 func (w *Worker) Start(ctx context.Context) {
+	w.wg.Add(1)
+	defer w.wg.Done()
+
 	for {
 		select {
 		case <-ctx.Done():
-			slog.Default().Info("guardrail worker shutting down")
 			w.ticker.Stop()
 			return
 		case <-w.ticker.C:
@@ -130,4 +134,8 @@ func (w *Worker) Start(ctx context.Context) {
 			}
 		}
 	}
+}
+
+func (w *Worker) Stop() {
+	w.wg.Wait()
 }
