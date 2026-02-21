@@ -27,6 +27,8 @@ docker-compose up -d
 - Swagger UI: /api/v1/swagger
 - Prometheus метрики: /metrics
 
+**Дефолтный админ создается исходя из данных в .env**
+
 ## Структура проекта
 
 ```
