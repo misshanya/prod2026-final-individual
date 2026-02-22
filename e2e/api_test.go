@@ -82,6 +82,7 @@ func TestE2E_MainFlow(t *testing.T) {
 	approveExperiment(t)
 	cantFinishNotRunning(t)
 	startExperiment(t)
+	cantStartAfterStart(t)
 	cantApproveRunning(t)
 	cantRejectRunning(t)
 	cantSendToReviewRunning(t)
@@ -548,6 +549,31 @@ func startExperiment(t *testing.T) {
 
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("expected status 200, got %d", resp.StatusCode)
+	}
+}
+
+func cantStartAfterStart(t *testing.T) {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/experiments/%s/start", baseURL, experimentID), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+login(t, experimenterEmail, "password123"))
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected status 403, got %d", resp.StatusCode)
 	}
 }
 
