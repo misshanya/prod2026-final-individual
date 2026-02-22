@@ -845,9 +845,8 @@ components:
       type: object
       required: [ slug, code ]
       properties:
-        slug: { type: string }
         code: { type: integer }
-        details: { type: string }
+        message: { type: string }
 
   responses:
     BadRequest:
