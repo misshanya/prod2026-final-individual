@@ -958,7 +958,6 @@ paths:
                     validate: min=8
       responses:
         '200':
-          description: OK
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AuthResponse' }
@@ -991,7 +990,6 @@ paths:
             default: 10
       responses:
         '200':
-          description: List of users
           content:
             application/json:
               schema:
@@ -1181,7 +1179,6 @@ paths:
               $ref: '#/components/schemas/CreateFlagRequest'
       responses:
         '201':
-          description: Created
           content:
             application/json:
               schema:
@@ -1251,7 +1248,7 @@ paths:
       summary: Удалить флаг
       responses:
         '204':
-          description: Deleted
+          description: удалено
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1345,7 +1342,7 @@ paths:
               $ref: '#/components/schemas/AddApproverRequest'
       responses:
         '201':
-          description: created
+          description: создано
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
