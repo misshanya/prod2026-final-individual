@@ -23,9 +23,11 @@ docker-compose up -d
 Приложение будет готово к работе через ~10 секунд после миграций и первой подгрузки данных в движок
 
 3. Доступ:
-- API: http://localhost (порт 80)
+- Порт: 80
+- API: /api/v1
 - Swagger UI: /api/v1/swagger
 - Prometheus метрики: /metrics
+- Grafana: /grafana
 
 **Дефолтный админ создается исходя из данных в .env**
 
