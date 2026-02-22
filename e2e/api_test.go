@@ -18,6 +18,7 @@ const adminPassword = "qwerty1234"
 
 var experimenterEmail string
 var approverEmail string
+var viewerEmail string
 var experimenterID uuid.UUID
 var approverID uuid.UUID
 
@@ -68,23 +69,45 @@ func TestE2E_MainFlow(t *testing.T) {
 	flagKey = fmt.Sprintf("test_flag_%d", rand.Intn(1_000_000))
 	experimenterEmail = fmt.Sprintf("expr_%d@example.com", rand.Intn(1_000_000))
 	approverEmail = fmt.Sprintf("appr_%d@example.com", rand.Intn(1_000_000))
+	viewerEmail = fmt.Sprintf("viewer_%d@example.com", rand.Intn(1_000_000))
 
 	createExperimenter(t)
 	createExperimenterAlreadyExists(t)
 	createApprover(t)
+	createViewer(t)
 	bindApproverToExperimenter(t)
+
 	createFlag(t)
 	createFlagAlreadyExists(t)
+
 	createExperiment(t)
 	createExperimentUnexistentFlagKey(t)
+
 	sendExperimentToReview(t)
+
 	cantStartNotApproved(t)
+
+	experimenterCantApprove(t)
+	experimenterCantReject(t)
+
+	viewerCantApprove(t)
+	viewerCantReject(t)
+
 	approveExperiment(t)
+
 	cantFinishNotRunning(t)
+
+	approverCantStart(t)
+	viewerCantStart(t)
+
 	startExperiment(t)
+
 	cantStartAfterStart(t)
+
 	cantApproveRunning(t)
+
 	cantRejectRunning(t)
+
 	cantSendToReviewRunning(t)
 
 	t.Log("waiting for config update")
@@ -216,6 +239,48 @@ func createApprover(t *testing.T) {
 	}
 
 	approverID = res.ID
+}
+
+func createViewer(t *testing.T) {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	payload := map[string]any{
+		"email":    viewerEmail,
+		"password": "password123",
+		"role":     "VIEWER",
+	}
+
+	b, _ := json.Marshal(payload)
+
+	req, err := http.NewRequest(http.MethodPost, baseURL+"/users", bytes.NewBuffer(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+adminToken)
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("expected status 201, got %d", resp.StatusCode)
+	}
+
+	var res CreateUserResponse
+	if err := json.NewDecoder(resp.Body).Decode(&res); err != nil {
+		t.Fatal(err)
+	}
+
+	if res.ID == uuid.Nil {
+		t.Fatal("expected non-empty user ID")
+	}
 }
 
 func bindApproverToExperimenter(t *testing.T) {
@@ -477,6 +542,118 @@ func cantStartNotApproved(t *testing.T) {
 	}
 }
 
+func experimenterCantApprove(t *testing.T) {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/experiments/%s/approve", baseURL, experimentID.String()), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+login(t, experimenterEmail, "password123"))
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected status 403, got %d", resp.StatusCode)
+	}
+}
+
+func experimenterCantReject(t *testing.T) {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	payload := map[string]any{
+		"comment": "smth",
+	}
+
+	b, _ := json.Marshal(payload)
+
+	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/experiments/%s/reject", baseURL, experimentID.String()), bytes.NewBuffer(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+login(t, experimenterEmail, "password123"))
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected status 403, got %d", resp.StatusCode)
+	}
+}
+
+func viewerCantApprove(t *testing.T) {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/experiments/%s/approve", baseURL, experimentID.String()), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+login(t, viewerEmail, "password123"))
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected status 403, got %d", resp.StatusCode)
+	}
+}
+
+func viewerCantReject(t *testing.T) {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	payload := map[string]any{
+		"comment": "smth",
+	}
+
+	b, _ := json.Marshal(payload)
+
+	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/experiments/%s/reject", baseURL, experimentID.String()), bytes.NewBuffer(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+login(t, viewerEmail, "password123"))
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected status 403, got %d", resp.StatusCode)
+	}
+}
+
 func approveExperiment(t *testing.T) {
 	client := &http.Client{
 		Timeout: 5 * time.Second,
@@ -513,6 +690,56 @@ func cantFinishNotRunning(t *testing.T) {
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+login(t, experimenterEmail, "password123"))
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected status 403, got %d", resp.StatusCode)
+	}
+}
+
+func approverCantStart(t *testing.T) {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/experiments/%s/start", baseURL, experimentID), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+login(t, approverEmail, "password123"))
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected status 403, got %d", resp.StatusCode)
+	}
+}
+
+func viewerCantStart(t *testing.T) {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/experiments/%s/start", baseURL, experimentID), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+login(t, viewerEmail, "password123"))
 
 	resp, err := client.Do(req)
 	if err != nil {
