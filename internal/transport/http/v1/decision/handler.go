@@ -51,7 +51,7 @@ func (h *Handler) Decide(c echo.Context) error {
 			continue
 		}
 		decID := uuid.New()
-		decisionID, err := h.jwtManager.GenerateDecisionID(decID, value, datatype, variantId, variantName, expID, req.SubjectKey)
+		decisionToken, err := h.jwtManager.GenerateDecisionID(decID, value, datatype, variantId, variantName, expID, req.SubjectKey)
 		if err != nil {
 			errs = append(errs, v1.DecisionError{
 				Flag:    flagKey,
@@ -60,8 +60,8 @@ func (h *Handler) Decide(c echo.Context) error {
 		}
 		fv, _ := mappers.ToFlagValue(value, *datatype)
 		decision := v1.Decision{
-			DecisionId: decisionID,
-			Value:      fv,
+			DecisionToken: decisionToken,
+			Value:         fv,
 		}
 
 		resp.Decisions = append(resp.Decisions, decision)

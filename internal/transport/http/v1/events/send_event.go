@@ -27,20 +27,20 @@ func (h *Handler) SendEvent(c echo.Context) error {
 			// собираем валидационную ошибку
 			rejected++
 			errs = append(errs, v1.EventBatchError{
-				DecisionId: e.DecisionId,
-				Name:       e.EventName,
-				Message:    err.Error(),
+				DecisionToken: e.DecisionToken,
+				Name:          e.EventName,
+				Message:       err.Error(),
 			})
 			continue
 		}
 
-		decID, _, _, variantId, _, expID, sub, err := h.jwtManager.ParseDecisionID(e.DecisionId)
+		decID, _, _, variantId, _, expID, sub, err := h.jwtManager.ParseDecisionID(e.DecisionToken)
 		if err != nil {
 			rejected++
 			errs = append(errs, v1.EventBatchError{
-				DecisionId: e.DecisionId,
-				Name:       e.EventName,
-				Message:    "invalid decision ID",
+				DecisionToken: e.DecisionToken,
+				Name:          e.EventName,
+				Message:       "invalid decision ID",
 			})
 			continue
 		}
@@ -59,16 +59,16 @@ func (h *Handler) SendEvent(c echo.Context) error {
 				rejected++
 				if errors.Is(err, errorz.ErrExperimentVariantNotFound) || errors.Is(err, errorz.ErrExperimentNotFound) {
 					errs = append(errs, v1.EventBatchError{
-						DecisionId: e.DecisionId,
-						Name:       e.EventName,
-						Message:    err.Error(),
+						DecisionToken: e.DecisionToken,
+						Name:          e.EventName,
+						Message:       err.Error(),
 					})
 					continue
 				}
 				errs = append(errs, v1.EventBatchError{
-					DecisionId: e.DecisionId,
-					Name:       e.EventName,
-					Message:    errorz.ErrInternalServerError.Error(),
+					DecisionToken: e.DecisionToken,
+					Name:          e.EventName,
+					Message:       errorz.ErrInternalServerError.Error(),
 				})
 				continue
 			}
@@ -79,9 +79,9 @@ func (h *Handler) SendEvent(c echo.Context) error {
 		if e.Id == nil {
 			rejected++
 			errs = append(errs, v1.EventBatchError{
-				DecisionId: e.DecisionId,
-				Name:       e.EventName,
-				Message:    "id is required if custom event",
+				DecisionToken: e.DecisionToken,
+				Name:          e.EventName,
+				Message:       "id is required if custom event",
 			})
 			continue
 		}
@@ -103,16 +103,16 @@ func (h *Handler) SendEvent(c echo.Context) error {
 			rejected++
 			if errors.Is(err, errorz.ErrUnknownEventType) {
 				errs = append(errs, v1.EventBatchError{
-					DecisionId: e.DecisionId,
-					Name:       e.EventName,
-					Message:    err.Error(),
+					DecisionToken: e.DecisionToken,
+					Name:          e.EventName,
+					Message:       err.Error(),
 				})
 				continue
 			}
 			errs = append(errs, v1.EventBatchError{
-				DecisionId: e.DecisionId,
-				Name:       e.EventName,
-				Message:    errorz.ErrInternalServerError.Error(),
+				DecisionToken: e.DecisionToken,
+				Name:          e.EventName,
+				Message:       errorz.ErrInternalServerError.Error(),
 			})
 			continue
 		}

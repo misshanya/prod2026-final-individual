@@ -364,15 +364,15 @@ components:
 
     Decision:
       type: object
-      required: [ decisionId, value ]
+      required: [ decisionToken, value ]
       properties:
         value:
           $ref: '#/components/schemas/FlagValue'
           x-oapi-codegen-extra-tags:
             validate: required
-        decisionId:
+        decisionToken:
           type: string
-          description: "ID решения для ивентов"
+          description: "Токен решения для ивентов"
           x-oapi-codegen-extra-tags:
             validate: required
 
@@ -433,7 +433,7 @@ components:
 
     EventCreateRequest:
       type: object
-      required: [ eventName, decisionId, subjectKey ]
+      required: [ eventName, decisionToken, subjectKey ]
       properties:
         id:
           type: string
@@ -443,7 +443,7 @@ components:
           example: "button_clicked"
           x-oapi-codegen-extra-tags:
             validate: required
-        decisionId:
+        decisionToken:
           type: string
           x-oapi-codegen-extra-tags:
             validate: required
@@ -457,11 +457,11 @@ components:
     EventBatchError:
       type: object
       required:
-        - decisionId
+        - decisionToken
         - name
         - message
       properties:
-        decisionId:
+        decisionToken:
           type: string
         name:
           type: string
