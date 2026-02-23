@@ -37,9 +37,9 @@ docker-compose up -d
 
 1. Авторизация: получите токен через POST /api/v1/auth/login (используйте дефолтного админа, (admin@example.com:qwerty1234, если креды не менялись))
 2. Создание экспериментатора и апрувера: POST /api/v1/users с ролями EXPERIMENTER и APPROVER
-3. Настройка апрувера для экспериментатора: POST /api/v1/experimenter/{id}/approvers с id экспериментатора и POST /api/v1/experimenter/{id}/min_approvals с количеством одобрений, необходимым для запуска эксперимента
+3. Настройка апрувера для экспериментатора: POST /api/v1/experimenters/{id}/approvers с id экспериментатора и POST /api/v1/experimenters/{id}/min_approvals с количеством одобрений, необходимым для запуска эксперимента
 4. Создание флага: POST /api/v1/flags
-5. Создание кастомной метрики: /api/v1/metrics
+5. Создание кастомного события и метрики на него: /api/v1/events/types и /api/v1/metrics
 6. Авторизация под экспериментатором
 7. Создание эксперимента: POST /api/v1/experiments с только что созданным флагом и метрикой
 8. Перевод эксперимента в ревью: POST /api/v1/experiments/{experiment_id}/review
