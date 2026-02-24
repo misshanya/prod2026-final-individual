@@ -9,7 +9,6 @@ import (
 type Config struct {
 	HttpSrv  httpServer
 	Postgres postgres
-	Valkey   valkey
 	Admin    admin
 	JWT      jwt
 	Pollers  pollers
@@ -22,11 +21,6 @@ type httpServer struct {
 type postgres struct {
 	URL      string `env:"POSTGRES_URL" env-required:"true"`
 	MaxConns int32  `env:"POSTGRES_MAX_CONNS" env-default:"100"`
-}
-
-type valkey struct {
-	Addr     string `env:"VALKEY_ADDR"`
-	Password string `env:"VALKEY_PASSWORD"`
 }
 
 type admin struct {
