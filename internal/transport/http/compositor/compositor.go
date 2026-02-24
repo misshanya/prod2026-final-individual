@@ -279,9 +279,6 @@ func (c *Compositor) DeleteFlagsKey(ctx echo.Context, key string) error {
 // Reports
 
 func (c *Compositor) GetExperimentsIdReports(ctx echo.Context, id uuid.UUID, params v1.GetExperimentsIdReportsParams) error {
-	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter); err != nil {
-		return err
-	}
 	return c.experiments.GetReport(ctx, id, params)
 }
 
@@ -362,7 +359,7 @@ func (c *Compositor) GetExperimentsExperimentIdGuardrails(ctx echo.Context, expe
 }
 
 func (c *Compositor) DeleteExperimentsExperimentIdGuardrailsId(ctx echo.Context, expId, id types.UUID) error {
-	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
+	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin, models.UserRoleExperimenter); err != nil {
 		return err
 	}
 	return c.guardrails.Delete(ctx, id)
