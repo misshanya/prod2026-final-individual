@@ -41,7 +41,11 @@ tasks:
 
   e2e-test:
     cmds:
-      - go test -v ./e2e/...
+      - set -a; source .env; set +a; go test -v ./e2e/... -count=1
+
+  seed:
+    cmds:
+      - task: e2e-test
 
   fmt:
     cmds:

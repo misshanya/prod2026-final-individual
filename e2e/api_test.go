@@ -6,15 +6,18 @@ import (
 	"fmt"
 	"math/rand"
 	"net/http"
+	"os"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 )
 
-const baseURL = "http://localhost/api/v1"
-const adminEmail = "admin@example.com"
-const adminPassword = "qwerty1234"
+var (
+	baseURL       = getEnv("BASE_URL", "http://localhost/api/v1")
+	adminEmail    = getEnv("ADMIN_EMAIL", "admin@example.com")
+	adminPassword = getEnv("ADMIN_PASSWORD", "qwerty1234")
+)
 
 var experimenterEmail string
 var approverEmail string
@@ -33,6 +36,13 @@ var frontendErrorMetricID uuid.UUID
 var adminToken string
 
 var decisionID string
+
+func getEnv(key, defaultValue string) string {
+	if value, ok := os.LookupEnv(key); ok {
+		return value
+	}
+	return defaultValue
+}
 
 func login(t *testing.T, email, password string) string {
 	payload := map[string]string{
