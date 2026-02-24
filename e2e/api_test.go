@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 )
 
-const baseURL = "http://localhost:8096/api/v1"
+const baseURL = "http://localhost/api/v1"
 const adminEmail = "admin@example.com"
 const adminPassword = "qwerty1234"
 
