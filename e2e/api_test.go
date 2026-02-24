@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 )
 
-const baseURL = "http://localhost/api/v1"
+const baseURL = "http://localhost:8096/api/v1"
 const adminEmail = "admin@example.com"
 const adminPassword = "qwerty1234"
 
@@ -24,6 +24,11 @@ var approverID uuid.UUID
 
 var flagKey string
 var experimentID uuid.UUID
+
+var purchaseMetricName string
+var frontendErrorMetricName string
+var purchaseMetricID uuid.UUID
+var frontendErrorMetricID uuid.UUID
 
 var adminToken string
 
@@ -71,6 +76,9 @@ func TestE2E_MainFlow(t *testing.T) {
 	approverEmail = fmt.Sprintf("appr_%d@example.com", rand.Intn(1_000_000))
 	viewerEmail = fmt.Sprintf("viewer_%d@example.com", rand.Intn(1_000_000))
 
+	purchaseMetricName = fmt.Sprintf("revenue_%d", rand.Intn(1_000_000))
+	frontendErrorMetricName = fmt.Sprintf("frontend_error_%d", rand.Intn(1_000_000))
+
 	createExperimenter(t)
 	createExperimenterAlreadyExists(t)
 	createApprover(t)
@@ -79,6 +87,9 @@ func TestE2E_MainFlow(t *testing.T) {
 
 	createFlag(t)
 	createFlagAlreadyExists(t)
+
+	createPurchaseEventTypeAndMetric(t)
+	createFrontendErrorEventTypeAndMetric(t)
 
 	createExperiment(t)
 	createExperimentUnexistentFlagKey(t)
@@ -114,6 +125,7 @@ func TestE2E_MainFlow(t *testing.T) {
 	time.Sleep(10 * time.Second) // ждем пока конфиг обновится в движке
 	decide(t)
 	exposure(t)
+	generateTraffic(t)
 }
 
 type CreateUserResponse struct {
@@ -380,6 +392,154 @@ func createFlagAlreadyExists(t *testing.T) {
 	}
 }
 
+type CreateMetricResponse struct {
+	ID uuid.UUID `json:"id"`
+}
+
+func createPurchaseEventTypeAndMetric(t *testing.T) {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	payload := map[string]any{
+		"name":        "purchase",
+		"description": "smth",
+	}
+
+	b, _ := json.Marshal(payload)
+
+	req, err := http.NewRequest(http.MethodPost, baseURL+"/events/types", bytes.NewBuffer(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+adminToken)
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusConflict {
+		t.Fatalf("expected status 201 or 409, got %d", resp.StatusCode)
+	}
+
+	payload = map[string]any{
+		"name":        "Выручка",
+		"description": "smth",
+		"type":        "continuous",
+		"key":         purchaseMetricName,
+		"eventName":   "purchase",
+	}
+
+	b, _ = json.Marshal(payload)
+
+	req, err = http.NewRequest(http.MethodPost, baseURL+"/metrics", bytes.NewBuffer(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+adminToken)
+
+	resp, err = client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("expected status 201, got %d", resp.StatusCode)
+	}
+
+	var res CreateMetricResponse
+	if err := json.NewDecoder(resp.Body).Decode(&res); err != nil {
+		t.Fatal(err)
+	}
+
+	if res.ID == uuid.Nil {
+		t.Fatal("expected non-empty metric id")
+	}
+
+	purchaseMetricID = res.ID
+}
+
+func createFrontendErrorEventTypeAndMetric(t *testing.T) {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	payload := map[string]any{
+		"name":        "frontend_error",
+		"description": "ошибка на фронте",
+	}
+
+	b, _ := json.Marshal(payload)
+
+	req, err := http.NewRequest(http.MethodPost, baseURL+"/events/types", bytes.NewBuffer(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+adminToken)
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusConflict {
+		t.Fatalf("expected status 201 or 409, got %d", resp.StatusCode)
+	}
+
+	payload = map[string]any{
+		"name":        "Ошибки на фронте",
+		"description": "smth",
+		"type":        "binomial",
+		"key":         frontendErrorMetricName,
+		"eventName":   "frontend_error",
+	}
+
+	b, _ = json.Marshal(payload)
+
+	req, err = http.NewRequest(http.MethodPost, baseURL+"/metrics", bytes.NewBuffer(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+adminToken)
+
+	resp, err = client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("expected status 201, got %d", resp.StatusCode)
+	}
+
+	var res CreateMetricResponse
+	if err := json.NewDecoder(resp.Body).Decode(&res); err != nil {
+		t.Fatal(err)
+	}
+
+	if res.ID == uuid.Nil {
+		t.Fatal("expected non-empty metric id")
+	}
+
+	frontendErrorMetricID = res.ID
+}
+
 type CreateExperimentResponse struct {
 	ID uuid.UUID `json:"id"`
 }
@@ -408,6 +568,16 @@ func createExperiment(t *testing.T) {
 		},
 		"traffic":   100, // 100 трафика чтоб в следующем тесте проверить decision
 		"targeting": "country == 'RU'",
+		"metrics": []map[string]any{
+			{
+				"id":        purchaseMetricID,
+				"isPrimary": true,
+			},
+			{
+				"id":        frontendErrorMetricID,
+				"isPrimary": false,
+			},
+		},
 	}
 
 	b, _ := json.Marshal(payload)
@@ -806,7 +976,7 @@ func cantStartAfterStart(t *testing.T) {
 
 type DecideResponse struct {
 	Decisions []struct {
-		DecisionID string `json:"decisionId"`
+		DecisionID string `json:"decisionToken"`
 	} `json:"decisions"`
 }
 
@@ -867,8 +1037,8 @@ func exposure(t *testing.T) {
 	payload := map[string]any{
 		"events": []map[string]any{
 			{
-				"decisionId": decisionID,
-				"eventName":  "exposure",
+				"decisionToken": decisionID,
+				"eventName":     "exposure",
 			},
 		},
 	}
@@ -973,4 +1143,94 @@ func cantSendToReviewRunning(t *testing.T) {
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("expected status 403, got %d", resp.StatusCode)
 	}
+}
+
+func generateTraffic(t *testing.T) {
+	client := &http.Client{Timeout: 10 * time.Second}
+
+	const userCount = 50
+
+	for i := 0; i < userCount; i++ {
+		userID := fmt.Sprintf("demo_user_%d", i)
+
+		decideBody := map[string]any{
+			"flags":      []string{flagKey},
+			"subjectKey": userID,
+			"subjectAttributes": map[string]any{
+				"country": "RU",
+			},
+		}
+		b, _ := json.Marshal(decideBody)
+		req, _ := http.NewRequest(http.MethodPost, baseURL+"/decide", bytes.NewBuffer(b))
+		req.Header.Set("Content-Type", "application/json")
+
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Logf("User %s decide failed: %v", userID, err)
+			continue
+		}
+		defer func() {
+			_ = resp.Body.Close()
+		}()
+
+		var resMap map[string][]map[string]any
+		if err := json.NewDecoder(resp.Body).Decode(&resMap); err != nil {
+			t.Logf("Failed to decode decide response: %v", err)
+			continue
+		}
+
+		decisionData := resMap["decisions"][0]
+
+		decisionID := decisionData["decisionToken"].(string)
+		val := decisionData["value"].(string)
+
+		sendEvent(t, client, decisionID, "exposure", 0)
+
+		r := rand.Float64()
+
+		if val == "variant_b" {
+			if r < 0.6 {
+				checkAmount := 1000 + rand.Float64()*1000
+				sendEvent(t, client, decisionID, "purchase", checkAmount)
+			}
+			if r > 0.9 {
+				sendEvent(t, client, decisionID, "frontend_error", 0)
+			}
+		} else {
+			if r < 0.2 {
+				checkAmount := 100 + rand.Float64()*400
+				sendEvent(t, client, decisionID, "purchase", checkAmount)
+			}
+		}
+
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func sendEvent(t *testing.T, client *http.Client, decisionID, name string, value float64) {
+	evt := map[string]any{
+		"decisionToken": decisionID,
+		"eventName":     name,
+		"id":            uuid.New().String(),
+	}
+	if value > 0 {
+		evt["value"] = value
+	}
+
+	payload := map[string]any{
+		"events": []map[string]any{evt},
+	}
+
+	b, _ := json.Marshal(payload)
+	req, _ := http.NewRequest(http.MethodPost, baseURL+"/events", bytes.NewBuffer(b))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Logf("Failed to send event %s: %v", name, err)
+		return
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
 }
