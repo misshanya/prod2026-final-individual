@@ -52,22 +52,22 @@ GUARDRAIL_WORKER_INTERVAL=1m - интервал поллинга, который
 
 ### Сквозной happy path
 
-1. Авторизация: получите токен через POST /api/v1/auth/login (используйте дефолтного админа, (admin@example.com:qwerty1234, если креды не менялись))
-2. Создание экспериментатора и апрувера: POST /api/v1/users с ролями EXPERIMENTER и APPROVER
-3. Настройка апрувера для экспериментатора: POST /api/v1/experimenters/{id}/approvers с id экспериментатора и POST /api/v1/experimenters/{id}/min_approvals с количеством одобрений, необходимым для запуска эксперимента
-4. Создание флага: POST /api/v1/flags
-5. Создание кастомного события и метрики на него: /api/v1/events/types и /api/v1/metrics
+1. Авторизация: получите токен через `POST /api/v1/auth/login` (используйте дефолтного админа, (`admin@example.com:qwerty1234`, если креды не менялись))
+2. Создание экспериментатора и апрувера: `POST /api/v1/users` с ролями `EXPERIMENTER` и `APPROVER`
+3. Настройка апрувера для экспериментатора: `POST /api/v1/experimenters/{id}/approvers` с id экспериментатора и `POST /api/v1/experimenters/{id}/min_approvals` с количеством одобрений, необходимым для запуска эксперимента
+4. Создание флага: `POST /api/v1/flags`
+5. Создание кастомного события и метрики на него: `POST /api/v1/events/types` и `POST /api/v1/metrics`
 6. Авторизация под экспериментатором
-7. Создание эксперимента: POST /api/v1/experiments с только что созданным флагом и метрикой
-8. Перевод эксперимента в ревью: POST /api/v1/experiments/{experiment_id}/review
+7. Создание эксперимента: `POST /api/v1/experiments` с только что созданным флагом и метрикой
+8. Перевод эксперимента в ревью: `POST /api/v1/experiments/{experiment_id}/review`
 9. Авторизация под апрувером
-10. Одобрение эксперимента: POST /api/v1/experiments/{experiment_id}/approve
+10. Одобрение эксперимента: `POST /api/v1/experiments/{experiment_id}/approve`
 11. Авторизация под экспериментатором
-12. Запуск эксперимента: POST /api/v1/experiments/{experiment_id}/start
-13. Получение решения для пользователя: POST /api/v1/decide с id пользователя (субъекта) и флагом
-14. Отправка события экспозиции: POST /api/v1/events с типом `exposure` и `decisionToken` из предыдущего шага
-15. Отправка кастомного события: POST /api/v1/events с типом кастомного события и `decisionToken` из шага 13
-16. Получение отчета по эксперименту: GET /api/v1/experiments/{experimentId}/reports
+12. Запуск эксперимента: `POST /api/v1/experiments/{experiment_id}/start`
+13. Получение решения для пользователя: `POST /api/v1/decide` с id пользователя (субъекта) и флагом
+14. Отправка события экспозиции: `POST /api/v1/events` с типом `exposure` и `decisionToken` из предыдущего шага
+15. Отправка кастомного события: `POST /api/v1/events` с типом кастомного события и `decisionToken` из шага 13
+16. Получение отчета по эксперименту: `GET /api/v1/experiments/{experimentId}/reports`
 
 ### Срабатывание Guardrail и уведомление
 
