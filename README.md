@@ -31,6 +31,23 @@ docker-compose up -d
 
 **Дефолтный админ создается исходя из данных в .env**
 
+## Описание .env переменных
+
+```
+POSTGRES_USER=service - пользователь PostgreSQL
+POSTGRES_PASSWORD=superstrongpassword - пароль PostgreSQL
+POSTGRES_DB=service - имя базы данных PostgreSQL
+POSTGRES_MAX_CONNS=500 - максимальное количество соединений к базе данных
+
+ADMIN_DEFAULT_EMAIL=admin@example.com - email дефолтного админа
+ADMIN_DEFAULT_PASSWORD=qwerty1234 - пароль дефолтного админа
+JWT_SECRET=yourjwtsecret - секрет для подписи JWT токенов
+
+ENGINE_POLLER_INTERVAL=10s - интервал поллинга, который обновляет данные для принятия решений в движке
+NOTIFICATIONS_POLLER_INTERVAL=10s - интервал поллинга, который отправляет уведомления из outbox
+GUARDRAIL_WORKER_INTERVAL=1m - интервал поллинга, который проверяет метрики для гардрейлов и выполняет действия при достижении порога
+```
+
 ## Сценарии тестирования
 
 ### Сквозной happy path
