@@ -25,6 +25,8 @@ docker-compose up -d
 3. Доступ:
 - Порт: 80
 - API: /api/v1
+- Health: /api/v1/health
+- Readiness: /api/v1/ready
 - Swagger UI: /api/v1/swagger
 - Prometheus метрики: /metrics
 - Grafana: /grafana
