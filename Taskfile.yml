@@ -2,7 +2,6 @@ version: '3'
 
 vars:
   COMPOSE_FILE: compose-dev.yml
-  DB_CONTAINER: backend-dev_postgres
 
 tasks:
   up:
