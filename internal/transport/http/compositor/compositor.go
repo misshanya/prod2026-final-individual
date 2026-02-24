@@ -309,7 +309,7 @@ func (c *Compositor) GetEventsTypes(ctx echo.Context, params v1.GetEventsTypesPa
 	return c.events.ListTypes(ctx, params)
 }
 
-func (c *Compositor) DeleteEventTypesName(ctx echo.Context, name string) error {
+func (c *Compositor) DeleteEventsTypesName(ctx echo.Context, name string) error {
 	if err := middleware.EnsureRole(ctx, models.UserRoleAdmin); err != nil {
 		return err
 	}

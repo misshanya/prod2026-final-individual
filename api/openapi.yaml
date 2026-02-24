@@ -1824,7 +1824,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
-  /event/types/{name}:
+  /events/types/{name}:
     delete:
       tags:
         - Events
