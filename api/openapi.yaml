@@ -1328,6 +1328,7 @@ paths:
     post:
       tags:
         - Experiments
+      summary: Добавить апрувера к экспериментатору
       parameters:
         - name: id
           in: path
@@ -1357,6 +1358,7 @@ paths:
     delete:
       tags:
         - Experiments
+      summary: Удалить апрувера у экспериментатора
       parameters:
         - name: id
           in: path
@@ -1386,6 +1388,7 @@ paths:
     get:
       tags:
         - Experiments
+      summary: Получить юзера как экспериментатора (вместе с настройками апрува)
       parameters:
         - name: id
           in: path
@@ -1412,6 +1415,7 @@ paths:
     post:
       tags:
         - Experiments
+      summary: Задать минимальное количество апрувов для экспериментатора
       parameters:
         - name: id
           in: path
@@ -1441,6 +1445,7 @@ paths:
     get:
       tags:
         - Experiments
+      summary: Получить эксперимент по ID
       parameters:
         - name: id
           in: path
@@ -1461,7 +1466,7 @@ paths:
     put:
       tags:
         - Experiments
-      summary: Обновить эксперимент
+      summary: Обновить эксперимент (только в черновике или в отклоненном состоянии)
       parameters:
         - name: id
           in: path
@@ -1487,6 +1492,7 @@ paths:
     get:
       tags:
         - Experiments
+      summary: Получить версии эксперимента
       parameters:
         - name: id
           in: path
@@ -1744,7 +1750,7 @@ paths:
     post:
       tags:
         - Runtime
-      summary: Отправить метрики/события
+      summary: Отправить события
       description: Asynchronous event ingestion.
       security: [ ]
       requestBody:
@@ -1828,7 +1834,7 @@ paths:
     delete:
       tags:
         - Events
-      summary: удалить тип
+      summary: Удалить тип
       parameters:
         - name: name
           in: path
