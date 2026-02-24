@@ -438,6 +438,7 @@ components:
         id:
           type: string
           format: uuid
+          description: "Айди ивента в случае, если событие не exposure, генерируется на клиенте. Это нужно для корректной дедупликации событий"
         eventName:
           type: string
           example: "button_clicked"
