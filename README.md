@@ -73,8 +73,8 @@ GUARDRAIL_WORKER_INTERVAL=1m - интервал поллинга, который
 
 1. Создайте канал уведомлений с типом telegram, eventType `guardrail_triggered` и config `token` (токен бота) и `chat_id` (id чата, куда будут приходить уведомления)
 2. Создайте метрику `frontend_crash` (type: binominal)
-3. Добавьте к активному эксперименту guardrail: `threshold: 0.1`, `window: 600`
-4. Отправьте 10 событий `exposure` с decisionToken с нужным экспериментом
+3. Добавьте к активному эксперименту guardrail: `threshold: 0.1`, `window: 600
+4. Отправьте 10 событий `exposure` с разными decisionToken с нужным экспериментом
 5. Отправьте 2 события `frontend_crash` для тех же decisionToken
 6. Подождите N секунд (настроенный интервал для гардрейлов в ENV), проверьте статус эксперимента и чат в телеграме
 
